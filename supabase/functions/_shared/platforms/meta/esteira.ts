@@ -9,9 +9,9 @@
  *    (optimization_type: "PLACEMENT"): o vertical em Stories/Reels, o outro no resto. Igual ao criativo "Moda Masculina no Atacado" (Vonks).
  */
 import {
-  type AutomationsCheck, enabledFeatures, VERTICAL_PLACEMENTS,
+  type AutomationsCheck, enabledFeatures,
 } from "../../../../../packages/shared/src/campaign-builder/automations.ts";
-import { esteiraPlan, esteiraToWebsite, type EsteiraDraft, type EsteiraItem, type EsteiraMedia, filledTexts } from "../../../../../packages/shared/src/campaign-builder/esteira.ts";
+import { esteiraPlan, esteiraToWebsite, type EsteiraDraft, type EsteiraItem, type EsteiraMedia, filledTexts, normalizeVertical, VERTICAL_OPTIONS, type VerticalPlacements } from "../../../../../packages/shared/src/campaign-builder/esteira.ts";
 import { controlFields, failure, type ItemResult, type PublishDeps, type PublishOutcome } from "./publish.ts";
 
 export const WHATSAPP_LINK = "https://api.whatsapp.com/send";
@@ -64,7 +64,7 @@ export function esteiraCreativeFields(d: EsteiraDraft, item: EsteiraItem, restPl
       ad_formats: [kind === "video" ? "SINGLE_VIDEO" : "SINGLE_IMAGE"],
       optimization_type: "PLACEMENT",
       asset_customization_rules: [
-        rule(1, { publisher_platforms: [...VERTICAL_PLACEMENTS.publisher_platforms], facebook_positions: [...VERTICAL_PLACEMENTS.facebook_positions], instagram_positions: [...VERTICAL_PLACEMENTS.instagram_positions] }, kind, "bf_vertical", "bf_m_vertical", titles.length > 0),
+        rule(1, verticalSpec(d.verticalPlacements), kind, "bf_vertical", "bf_m_vertical", titles.length > 0),
         rule(2, { publisher_platforms: restPlatforms }, kind, "bf_resto", "bf_m_resto", titles.length > 0),
       ],
     };
@@ -95,6 +95,15 @@ export function esteiraCreativeFields(d: EsteiraDraft, item: EsteiraItem, restPl
     out.asset_feed_spec = JSON.stringify(spec);
   }
   return out;
+}
+
+/** Regra do vertical: só as plataformas que têm algum posicionamento escolhido. */
+export function verticalSpec(v: VerticalPlacements): Record<string, string[]> {
+  const spec: Record<string, string[]> = { publisher_platforms: [] };
+  if (v.facebook_positions.length) { spec.publisher_platforms.push("facebook"); spec.facebook_positions = [...v.facebook_positions]; }
+  if (v.instagram_positions.length) { spec.publisher_platforms.push("instagram"); spec.instagram_positions = [...v.instagram_positions]; }
+  if (!spec.publisher_platforms.length) throw new Error("Escolha pelo menos um posicionamento para o arquivo vertical.");
+  return spec;
 }
 
 function rule(priority: number, placements: Record<string, string[]>, kind: string, label: string, mediaLabel: string, hasTitles: boolean) {
@@ -136,7 +145,11 @@ export async function runEsteira(deps: PublishDeps, ctx: EsteiraCtx, onItem: (po
     try {
       const fields = p.kind === "criativo"
         ? esteiraCreativeFields(d, item, rest)
-        : { name: item.name.slice(0, 255), adset_id: adSetId, creative: JSON.stringify({ creative_id: creativeIds.get(item.id) }), status: "PAUSED" };
+        : {
+          name: item.name.slice(0, 255), adset_id: adSetId, creative: JSON.stringify({ creative_id: creativeIds.get(item.id) }), status: "PAUSED",
+          // Rastreamento (pixel) igual ao do anúncio-modelo, marcado ou não (só quando foi copiado).
+          ...(d.trackingSpecs !== null ? { tracking_specs: JSON.stringify(d.trackingSpecs) } : {}),
+        };
       const r = await deps.post(`${base}/${p.kind === "criativo" ? "adcreatives" : "ads"}`, fields);
       const id = typeof r.body.id === "string" ? r.body.id : "";
       if (r.status >= 400 || !id) {
@@ -187,7 +200,18 @@ export function templateFromCreative(creative: Record<string, unknown>) {
   const descriptions = list(afs.descriptions, 400);
   const linkUrls = Array.isArray(afs.link_urls) ? (afs.link_urls as { website_url?: unknown }[]).map((x) => s(x?.website_url)).filter(Boolean) : [];
   const ctaTypes = Array.isArray(afs.call_to_action_types) ? (afs.call_to_action_types as unknown[]).map((x) => s(x, 40)) : [];
+  // Onde o modelo põe o vídeo vertical: a primeira regra de posicionamento que cita Stories, Reels ou in-stream.
+  const verticalKnown = new Set(VERTICAL_OPTIONS.map((o) => `${o.platform}:${o.position}`));
+  const rules = Array.isArray(afs.asset_customization_rules) ? (afs.asset_customization_rules as Record<string, unknown>[]) : [];
+  let verticalPlacements: VerticalPlacements | null = null;
+  for (const r of rules) {
+    const spec = (r.customization_spec && typeof r.customization_spec === "object" ? r.customization_spec : r) as Record<string, unknown>;
+    const v = normalizeVertical(spec);
+    const all = [...(Array.isArray(spec.facebook_positions) ? spec.facebook_positions : []).map((p) => `facebook:${p}`), ...(Array.isArray(spec.instagram_positions) ? spec.instagram_positions : []).map((p) => `instagram:${p}`)];
+    if ((v.facebook_positions.length || v.instagram_positions.length) && all.every((x) => verticalKnown.has(String(x)))) { verticalPlacements = v; break; }
+  }
   return {
+    verticalPlacements,
     pageId: s(oss.page_id, 40),
     instagramId: s(oss.instagram_user_id, 40),
     bodies: (bodies.length ? bodies : [s(ld.message) || s(vd.message)].filter(Boolean)).slice(0, 5),

@@ -2,6 +2,7 @@ import {
   AD_CTAS, applyPrepared, checkEsteira, checkSummary, type EsteiraDraft, type EsteiraItem, type EsteiraMedia, esteiraPublishBlockers, esteiraSupported,
   esteiraToWebsite, ESTEIRA_MAX_ITEMS, filledTexts, isEsteira, mediaToPrepare, newEsteiraItem, normalizeEsteira, pairDriveFiles,
   type ProposedItem, SUGGESTED_URL_TAGS, toMedia, urlTagsProblem, type AdCta, applyCopySet, copySetFromEsteira,
+  DEFAULT_VERTICAL, trackingPixels, VERTICAL_OPTIONS,
 } from "@backstage/shared";
 import { AlertTriangle, ArrowLeft, ArrowLeftRight, CheckCircle2, CloudUpload, ExternalLink, Film, Folder, Image as ImageIcon, Plus, Rocket, ShieldCheck, Trash2, Wand2, XCircle } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -345,8 +346,12 @@ export function EsteiraPage() {
         cta: ctas.includes(t.cta) && esteiraToWebsite(dest) ? (t.cta as AdCta) : draft.cta,
         defaults: { bodies: t.bodies.length ? t.bodies : draft.defaults.bodies, titles: t.titles.length ? t.titles : draft.defaults.titles, description: t.description },
         control: t.urlTags && !urlTagsProblem(t.urlTags) ? { ...draft.control, urlTags: t.urlTags } : draft.control,
+        // Rastreamento (pixel) e posicionamentos do vertical iguais aos do anúncio-modelo.
+        trackingSpecs: t.trackingSpecs,
+        verticalPlacements: t.verticalPlacements ?? draft.verticalPlacements,
+        copiedFrom: { adId: templateAd, adName: t.adName },
       });
-      toast.success("Textos, página e Instagram copiados do anúncio-modelo. Confira em \"Textos padrão\".");
+      toast.success("Textos, página, Instagram, pixel e posicionamentos copiados do anúncio-modelo.");
     } catch { /* mensagem abaixo */ }
   }
 
@@ -423,7 +428,7 @@ export function EsteiraPage() {
                     )}
                   </Field>
                 </div>
-                <Button variant="secondary" loading={template.isPending} disabled={disabled || !templateAd} onClick={() => void copyTemplate()}><Wand2 className="size-4" aria-hidden /> Copiar textos</Button>
+                <Button variant="secondary" loading={template.isPending} disabled={disabled || !templateAd} onClick={() => void copyTemplate()}><Wand2 className="size-4" aria-hidden /> Copiar do anúncio</Button>
               </div>
             )}
             {template.error && <Alert tone="error">{errorMessage(template.error)}</Alert>}
@@ -478,6 +483,8 @@ export function EsteiraPage() {
             <TextList label="Texto principal" testid="es-padrao-textos" rows={3} max={2000} values={draft.defaults.bodies} disabled={disabled} onChange={(bodies) => change({ ...draft, defaults: { ...draft.defaults, bodies } })} />
             <TextList label="Título" testid="es-padrao-titulos" max={255} values={draft.defaults.titles} disabled={disabled} onChange={(titles) => change({ ...draft, defaults: { ...draft.defaults, titles } })} />
             <Field label="Descrição (opcional)">{(i) => <Input id={i} value={draft.defaults.description} disabled={disabled} maxLength={400} onChange={(e) => change({ ...draft, defaults: { ...draft.defaults, description: e.target.value } })} />}</Field>
+            <TrackingInfo draft={draft} />
+            <VerticalPlacementsBox draft={draft} disabled={disabled} onChange={(verticalPlacements) => change({ ...draft, verticalPlacements })} />
             <fieldset className="space-y-3 rounded-xl bg-slate-50 p-3" data-testid="es-controle">
               <legend className="flex items-center gap-1.5 px-1 text-sm font-semibold text-slate-800"><ShieldCheck className="size-4 text-brand-600" aria-hidden /> Configurações automáticas do Meta</legend>
               <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5" disabled={disabled} checked={ctl.enhancements} onChange={(e) => change({ ...draft, control: { ...ctl, enhancements: e.target.checked } })} /><span><span className="font-medium text-slate-700">Deixar o Meta aplicar melhorias automáticas</span><br /><span className="text-xs text-slate-500">Desligado = nenhuma das 84 (comentários em destaque, corte de vídeo, música, tradução...).</span></span></label>
@@ -530,5 +537,51 @@ export function EsteiraPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+/** Rastreamento do anúncio (pixel): copiado do anúncio-modelo, marcado ou não. */
+function TrackingInfo({ draft }: { draft: EsteiraDraft }) {
+  const pixels = trackingPixels(draft.trackingSpecs);
+  const from = draft.copiedFrom?.adName ? `"${draft.copiedFrom.adName}"` : "o anúncio-modelo";
+  return (
+    <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600" data-testid="es-rastreamento">
+      <p className="font-semibold text-slate-800">Rastreamento (pixel)</p>
+      {draft.trackingSpecs === null
+        ? <p>Ainda não copiado. Escolha o anúncio-modelo e clique em <strong>Copiar do anúncio</strong> para os anúncios saírem com o mesmo rastreamento dele.</p>
+        : pixels.length
+          ? <p>Igual a {from}: pixel <strong>{pixels.join(", ")}</strong> marcado.</p>
+          : <p>Igual a {from}: <strong>nenhum pixel marcado</strong> (sai assim também).</p>}
+    </div>
+  );
+}
+
+/** Onde vai o arquivo vertical: copiado do anúncio-modelo ou escolhido aqui. */
+function VerticalPlacementsBox({ draft, disabled, onChange }: { draft: EsteiraDraft; disabled: boolean; onChange: (v: EsteiraDraft["verticalPlacements"]) => void }) {
+  const v = draft.verticalPlacements;
+  const isOn = (platform: string, position: string) => (platform === "facebook" ? v.facebook_positions : v.instagram_positions).includes(position);
+  const toggle = (platform: string, position: string, on: boolean) => {
+    const key = platform === "facebook" ? "facebook_positions" : "instagram_positions";
+    const list = on ? [...v[key], position] : v[key].filter((x) => x !== position);
+    onChange({ ...v, [key]: list });
+  };
+  const isDefault = JSON.stringify(v) === JSON.stringify(DEFAULT_VERTICAL);
+  return (
+    <fieldset className="space-y-2 rounded-xl bg-slate-50 p-3" data-testid="es-vertical">
+      <legend className="px-1 text-sm font-semibold text-slate-800">Onde vai o arquivo vertical</legend>
+      <p className="text-xs text-slate-500">
+        Vale para os criativos com dois arquivos. O outro arquivo (Feed) vai para os demais posicionamentos do conjunto.
+        {draft.copiedFrom ? " Copiado do anúncio-modelo; pode mudar aqui." : ""}
+      </p>
+      <div className="grid gap-1 sm:grid-cols-2">
+        {VERTICAL_OPTIONS.map((o) => (
+          <label key={`${o.platform}-${o.position}`} className="flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" disabled={disabled} checked={isOn(o.platform, o.position)} onChange={(e) => toggle(o.platform, o.position, e.target.checked)} />
+            {o.label}
+          </label>
+        ))}
+      </div>
+      {!isDefault && <Button variant="ghost" className="px-2 py-1 text-xs" disabled={disabled} onClick={() => onChange({ ...DEFAULT_VERTICAL, facebook_positions: [...DEFAULT_VERTICAL.facebook_positions], instagram_positions: [...DEFAULT_VERTICAL.instagram_positions] })}>Voltar ao padrão (Stories e Reels)</Button>}
+    </fieldset>
   );
 }

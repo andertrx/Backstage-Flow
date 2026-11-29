@@ -406,7 +406,14 @@ export interface AdSetInfo {
   id: string; name: string; campaignId: string; campaignName: string; destinationType: string; optimizationGoal: string; effectiveStatus: string;
   check: AutomationsCheck;
 }
-export interface AdTemplate { pageId: string; instagramId: string; bodies: string[]; titles: string[]; description: string; link: string; cta: string; urlTags: string }
+export interface AdTemplate {
+  pageId: string; instagramId: string; bodies: string[]; titles: string[]; description: string; link: string; cta: string; urlTags: string;
+  /** Rastreamento do anúncio-modelo (pixel), como está lá; [] = nada marcado. */
+  trackingSpecs: Record<string, unknown>[];
+  /** Onde o modelo põe o vídeo vertical; null = o modelo não separa por posicionamento. */
+  verticalPlacements: { facebook_positions: string[]; instagram_positions: string[] } | null;
+  adName: string;
+}
 
 async function callBuilder<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke("meta-builder", { body });

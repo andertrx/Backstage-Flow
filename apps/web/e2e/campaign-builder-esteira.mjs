@@ -37,8 +37,11 @@ check(await page.getByTestId("es-conjunto-automacoes").isVisible(), "avisa que o
 
 // 2. Textos do anúncio-modelo
 await page.getByLabel("Anúncio-modelo (opcional)").selectOption("120250174283910625");
-await page.getByRole("button", { name: "Copiar textos" }).click();
+await page.getByRole("button", { name: "Copiar do anúncio" }).click();
 await page.waitForFunction(() => document.querySelector('[aria-label="Texto principal 3"]')?.value?.includes("Lojista"));
+check((await page.getByTestId("es-rastreamento").innerText()).includes("1122334455"), "pixel do anúncio-modelo copiado e mostrado");
+check(await page.getByTestId("es-vertical").getByLabel("Vídeo in-stream do Facebook").isChecked(), "posicionamentos do vertical copiados do modelo (com in-stream)");
+await page.getByTestId("es-vertical").getByLabel("Stories do Facebook").uncheck();
 check((await page.getByTestId("es-padrao-titulos").getByRole("textbox").count()) === 3, "copiou 3 títulos do anúncio-modelo");
 check(await page.getByTestId("es-controle").getByRole("checkbox").first().isChecked() === false, "melhorias automáticas vêm desligadas");
 
@@ -62,6 +65,8 @@ await page.waitForFunction(() => document.querySelector('[data-testid="es-estado
 const saved = db.builderDrafts[0].data;
 check(saved.items.length === 3 && saved.items[0].feed.fileId === "vidFeed123456789" && saved.items[0].vertical.fileId === "vidVertical12345", "salvou os pares no rascunho");
 check(saved.items[1].bodies[0] === "Texto só deste criativo" && saved.items[0].bodies[0].startsWith("Revenda"), "texto trocado só no criativo escolhido");
+check(saved.trackingSpecs?.[0]?.fb_pixel?.[0] === "1122334455", "rascunho guarda o rastreamento do modelo");
+check(JSON.stringify(saved.verticalPlacements) === JSON.stringify({ facebook_positions: ["instream_video", "facebook_reels"], instagram_positions: ["story", "reels"] }), "rascunho guarda os posicionamentos escolhidos");
 
 // 4. Enviar arquivos e subir
 check(await page.getByTestId("es-subir").isDisabled(), "não sobe antes de enviar os arquivos ao Meta");

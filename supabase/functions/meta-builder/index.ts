@@ -19,7 +19,7 @@ import { parseServiceAccount, SheetsError } from "../_shared/google/sheets.ts";
 import { graphGet, graphPostRaw } from "../_shared/platforms/meta/client.ts";
 import { buildPlan, type ItemResult, runPublish } from "../_shared/platforms/meta/publish.ts";
 import { normalizeDraft } from "../../../packages/shared/src/campaign-builder/model.ts";
-import { esteiraPlan, esteiraPublishBlockers, isEsteira, normalizeEsteira } from "../../../packages/shared/src/campaign-builder/esteira.ts";
+import { esteiraPlan, esteiraPublishBlockers, isEsteira, normalizeEsteira, normalizeTracking } from "../../../packages/shared/src/campaign-builder/esteira.ts";
 import { adSetCheck } from "../../../packages/shared/src/campaign-builder/automations.ts";
 import { runEsteira, templateFromCreative } from "../_shared/platforms/meta/esteira.ts";
 import { draftFromMeta } from "../../../packages/shared/src/campaign-builder/templates.ts";
@@ -359,9 +359,10 @@ Deno.serve(handle(async (req) => {
   }
   if (input.action === "ad_template") {
     const account = await loadAccount(req, input.adAccountId);
-    const got = await graphGet<{ account_id?: string; creative?: Record<string, unknown> }>(input.adId, { fields: "account_id,creative{object_story_spec,asset_feed_spec,url_tags}" }, await tokenFor(account.connection_id!));
+    const got = await graphGet<{ account_id?: string; name?: string; tracking_specs?: unknown; creative?: Record<string, unknown> }>(input.adId, { fields: "account_id,name,tracking_specs,creative{object_story_spec,asset_feed_spec,url_tags}" }, await tokenFor(account.connection_id!));
     if (String(got.account_id ?? "").replace(/^act_/, "") !== account.external_id.replace(/^act_/, "")) throw new AppError(404, "NOT_FOUND", "Esse anúncio não é desta conta de anúncio.");
-    return json(req, 200, { data: templateFromCreative(got.creative ?? {}) });
+    // Rastreamento do anúncio (pixel marcado ou não) vai junto, exatamente como está no modelo. Sem o campo = nada marcado.
+    return json(req, 200, { data: { ...templateFromCreative(got.creative ?? {}), trackingSpecs: normalizeTracking(got.tracking_specs ?? []) ?? [], adName: String(got.name ?? "").slice(0, 300) } });
   }
   if (input.action === "media_prepare") {
     // Envia UM arquivo do Drive ao Meta (o vídeo espera o processamento). A tela chama um por vez e guarda o código no rascunho.

@@ -107,5 +107,37 @@ Deno.test("anúncio-modelo: lê textos, títulos, página, Instagram, link e bot
     asset_feed_spec: { bodies: [{ text: "A" }, { text: "B" }], titles: [{ text: "H" }] },
     url_tags: "utm_source=meta",
   });
-  assertEquals(t, { pageId: "1", instagramId: "2", bodies: ["A", "B"], titles: ["H"], description: "", link: WHATSAPP_LINK, cta: "WHATSAPP_MESSAGE", urlTags: "utm_source=meta" });
+  assertEquals(t, { verticalPlacements: null, pageId: "1", instagramId: "2", bodies: ["A", "B"], titles: ["H"], description: "", link: WHATSAPP_LINK, cta: "WHATSAPP_MESSAGE", urlTags: "utm_source=meta" });
+});
+
+Deno.test("anúncio-modelo: copia onde o vertical aparece (inclusive vídeo in-stream), no formato que o Meta devolve", () => {
+  const t = templateFromCreative({
+    asset_feed_spec: { asset_customization_rules: [
+      { priority: 1, publisher_platforms: ["facebook", "instagram"], facebook_positions: ["instream_video", "story", "facebook_reels"], instagram_positions: ["story", "reels"] },
+      { priority: 2 },
+    ] },
+  });
+  assertEquals(t.verticalPlacements, { facebook_positions: ["instream_video", "story", "facebook_reels"], instagram_positions: ["story", "reels"] });
+});
+
+Deno.test("esteira: posicionamentos do vertical escolhidos (só Instagram) e pixel copiado vão para o Meta", async () => {
+  const d = draft();
+  d.verticalPlacements = { facebook_positions: [], instagram_positions: ["reels"] };
+  d.trackingSpecs = [{ "action.type": ["offsite_conversion"], fb_pixel: ["123456789"] }];
+  const posts: Record<string, string>[] = [];
+  await runEsteira({
+    post: (_p, fields) => { posts.push(fields); return Promise.resolve({ status: 200, body: { id: `M${posts.length}` } }); },
+    get: (id) => Promise.resolve({ id, status: "PAUSED" }),
+  }, { externalId: "1", draft: d, adSetPlatforms: [] }, async () => {});
+  const r1 = JSON.parse(posts[0].asset_feed_spec).asset_customization_rules[0].customization_spec;
+  assertEquals(r1, { publisher_platforms: ["instagram"], instagram_positions: ["reels"] });
+  assertEquals(JSON.parse(posts[1].tracking_specs), d.trackingSpecs);
+  // Sem copiar do modelo: o anúncio não leva tracking_specs (fica como o Meta decidir).
+  d.trackingSpecs = null;
+  posts.length = 0;
+  await runEsteira({
+    post: (_p, fields) => { posts.push(fields); return Promise.resolve({ status: 200, body: { id: `N${posts.length}` } }); },
+    get: (id) => Promise.resolve({ id, status: "PAUSED" }),
+  }, { externalId: "1", draft: d, adSetPlatforms: [] }, async () => {});
+  assertEquals(posts[1].tracking_specs, undefined);
 });

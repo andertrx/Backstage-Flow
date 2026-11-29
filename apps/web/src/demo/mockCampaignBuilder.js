@@ -54,7 +54,9 @@ export function handleCampaignBuilder({ db, url, parse, userId, role, res }) {
     }
     if (b.action === "ad_template") {
       return res(200, { data: db.metaBuilder.template ?? { pageId: "328104960376244", instagramId: "17841402908048736", bodies: ["Revenda moda masculina que gira rápido!", "Sua loja merece vender mais!", "Lojista, renove seu estoque!"],
-        titles: ["Moda Masculina no Atacado", "Renove o estoque", "Converse conosco"], description: "", link: "https://api.whatsapp.com/send", cta: "WHATSAPP_MESSAGE", urlTags: "utm_source=meta&utm_campaign={{campaign.name}}" } });
+        titles: ["Moda Masculina no Atacado", "Renove o estoque", "Converse conosco"], description: "", link: "https://api.whatsapp.com/send", cta: "WHATSAPP_MESSAGE", urlTags: "utm_source=meta&utm_campaign={{campaign.name}}",
+        trackingSpecs: [{ "action.type": ["offsite_conversion"], fb_pixel: ["1122334455"] }], adName: "[AD-10] BLACK | 15/11/2026",
+        verticalPlacements: { facebook_positions: ["instream_video", "story", "facebook_reels"], instagram_positions: ["story", "reels"] } } });
     }
     if (b.action === "campaign_import") {
       // J.5: o servidor real converte com draftFromMeta (testado no vitest); aqui um resultado fixo do mesmo formato.

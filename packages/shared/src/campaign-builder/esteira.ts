@@ -63,7 +63,65 @@ export interface EsteiraDraft {
   defaults: { bodies: string[]; titles: string[]; description: string };
   /** Controle total (J.1). Os posicionamentos não se aplicam: o conjunto existente não é alterado. */
   control: AutomationControl;
+  /**
+   * Onde vai o arquivo VERTICAL quando o criativo tem dois arquivos (o outro vai para o resto dos posicionamentos do conjunto).
+   * Vem do padrão, do anúncio-modelo ("copiar") ou da escolha manual.
+   */
+  verticalPlacements: VerticalPlacements;
+  /**
+   * Rastreamento do anúncio (tracking_specs: pixel, eventos do app...), copiado do anúncio-modelo exatamente como está lá.
+   * null = não copiado (o anúncio sai sem rastreamento definido); [] = o modelo não tem nada marcado.
+   */
+  trackingSpecs: Record<string, unknown>[] | null;
+  /** De onde vieram os posicionamentos do vertical e o rastreamento (para a tela explicar). */
+  copiedFrom: { adId: string; adName: string } | null;
   items: EsteiraItem[];
+}
+
+/** Posicionamentos que podem receber o arquivo vertical (9:16). */
+export const VERTICAL_OPTIONS = [
+  { platform: "facebook", position: "story", label: "Stories do Facebook" },
+  { platform: "facebook", position: "facebook_reels", label: "Reels do Facebook" },
+  { platform: "facebook", position: "instream_video", label: "Vídeo in-stream do Facebook" },
+  { platform: "instagram", position: "story", label: "Stories do Instagram" },
+  { platform: "instagram", position: "reels", label: "Reels do Instagram" },
+] as const;
+export interface VerticalPlacements { facebook_positions: string[]; instagram_positions: string[] }
+export const DEFAULT_VERTICAL: VerticalPlacements = { facebook_positions: ["story", "facebook_reels"], instagram_positions: ["story", "reels"] };
+
+const FB_VERTICAL = VERTICAL_OPTIONS.filter((o) => o.platform === "facebook").map((o) => o.position as string);
+const IG_VERTICAL = VERTICAL_OPTIONS.filter((o) => o.platform === "instagram").map((o) => o.position as string);
+
+/** Limpa uma lista de posicionamentos do vertical (só os que a esteira conhece, sem repetir). */
+export function normalizeVertical(raw: unknown): VerticalPlacements {
+  if (!raw || typeof raw !== "object") return { ...DEFAULT_VERTICAL };
+  const r = raw as Record<string, unknown>;
+  const pick = (v: unknown, allowed: string[]) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && allowed.includes(x)))] : []);
+  return { facebook_positions: pick(r.facebook_positions, FB_VERTICAL), instagram_positions: pick(r.instagram_positions, IG_VERTICAL) };
+}
+
+/** Rastreamento (tracking_specs) seguro para guardar e reenviar: lista de objetos simples, tamanho limitado. */
+export function normalizeTracking(raw: unknown): Record<string, unknown>[] | null {
+  if (raw === null || raw === undefined) return null;
+  if (!Array.isArray(raw)) return null;
+  const list = raw.filter((x): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x)).slice(0, 20);
+  try {
+    if (JSON.stringify(list).length > 6000) return null;
+  } catch {
+    return null;
+  }
+  return list;
+}
+
+/** Pixels marcados no rastreamento (para mostrar na tela). */
+export function trackingPixels(specs: Record<string, unknown>[] | null): string[] {
+  if (!specs) return [];
+  const out = new Set<string>();
+  for (const s of specs) {
+    const p = s.fb_pixel;
+    for (const id of Array.isArray(p) ? p : p !== undefined ? [p] : []) if (/^\d{5,30}$/.test(String(id))) out.add(String(id));
+  }
+  return [...out];
 }
 
 export const MESSAGING_DESTINATIONS = ["WHATSAPP", "MESSENGER", "INSTAGRAM_DIRECT"] as const;
@@ -75,7 +133,8 @@ const newId = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUI
 export function newEsteira(): EsteiraDraft {
   return {
     kind: "esteira", schema: ESTEIRA_SCHEMA, target: null, pageId: "", instagramId: "", link: "", cta: "",
-    defaults: { bodies: ["", "", ""], titles: ["", "", ""], description: "" }, control: { ...DEFAULT_CONTROL }, items: [],
+    defaults: { bodies: ["", "", ""], titles: ["", "", ""], description: "" }, control: { ...DEFAULT_CONTROL },
+    verticalPlacements: { ...DEFAULT_VERTICAL }, trackingSpecs: null, copiedFrom: null, items: [],
   };
 }
 
@@ -124,7 +183,12 @@ export function normalizeEsteira(raw: unknown): EsteiraDraft {
     kind: "esteira", schema: ESTEIRA_SCHEMA, target, pageId: digits(r.pageId, 40), instagramId: digits(r.instagramId, 40), link: str(r.link, 2000),
     cta: ctas.includes(r.cta as AdCta) ? (r.cta as AdCta) : "",
     defaults: { bodies: texts(df.bodies, 2000), titles: texts(df.titles, 255), description: str(df.description, 400) },
-    control: normalizeControl(r.control), items,
+    control: normalizeControl(r.control),
+    verticalPlacements: r.verticalPlacements === undefined ? { ...DEFAULT_VERTICAL } : normalizeVertical(r.verticalPlacements),
+    trackingSpecs: normalizeTracking(r.trackingSpecs),
+    copiedFrom: r.copiedFrom && typeof r.copiedFrom === "object" && /^\d{5,30}$/.test(str((r.copiedFrom as Record<string, unknown>).adId, 30))
+      ? { adId: str((r.copiedFrom as Record<string, unknown>).adId, 30), adName: str((r.copiedFrom as Record<string, unknown>).adName, 300) } : null,
+    items,
   };
 }
 
@@ -232,6 +296,11 @@ export function checkEsteira(d: EsteiraDraft): CheckItem[] {
   }
   const tags = urlTagsProblem(d.control.urlTags);
   if (tags) err("campanha", tags);
+  const hasPairs = d.items.some((i) => i.feed && i.vertical);
+  if (hasPairs && !d.verticalPlacements.facebook_positions.length && !d.verticalPlacements.instagram_positions.length) {
+    err("campanha", "Escolha pelo menos um posicionamento para o arquivo vertical (Stories, Reels ou in-stream).");
+  }
+  if (d.trackingSpecs === null && d.items.length) warn("campanha", "Rastreamento (pixel) não copiado: use \"Copiar do anúncio\" para o anúncio sair com o mesmo rastreamento do modelo.");
   if (d.control.enhancements) warn("campanha", "Melhorias automáticas do Meta ligadas: o Meta pode mexer em vídeo, imagem, texto e botão.");
   if (d.items.length === 0) err("anuncio", "Adicione pelo menos um criativo (leia a pasta do Drive).");
   if (d.items.length > ESTEIRA_MAX_ITEMS) err("anuncio", `Suba até ${ESTEIRA_MAX_ITEMS} criativos por vez.`);

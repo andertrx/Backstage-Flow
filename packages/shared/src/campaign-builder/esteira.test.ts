@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyPrepared, baseName, checkEsteira, esteiraPlan, esteiraPublishBlockers, isEsteira, mediaToPrepare, newEsteira, newEsteiraItem,
-  normalizeEsteira, pairDriveFiles, slotOf, toMedia, type DriveMediaFile, type EsteiraDraft,
+  normalizeEsteira, pairDriveFiles, slotOf, toMedia, type DriveMediaFile, type EsteiraDraft, DEFAULT_VERTICAL, normalizeTracking, trackingPixels,
 } from "./esteira.ts";
 
 const vid = (id: string, name: string, width: number | null = null, height: number | null = null): DriveMediaFile => ({ id: `${id}xxxxxxxxxx`, name, kind: "video", width, height });
@@ -95,5 +95,25 @@ describe("Fase J.2 — Esteira de criativos", () => {
     expect(bad.items[0].feed).toBeNull();
     expect(bad.items[0].bodies).toHaveLength(5);
     expect(esteiraPlan(ready()).map((p) => p.kind)).toEqual(["criativo", "anuncio"]);
+  });
+});
+
+describe("esteira — pixel e posicionamentos do vertical", () => {
+  it("normaliza: padrão Stories e Reels; ignora posicionamentos desconhecidos; rastreamento só lista de objetos", () => {
+    const d = normalizeEsteira({ kind: "esteira" });
+    expect(d.verticalPlacements).toEqual(DEFAULT_VERTICAL);
+    expect(d.trackingSpecs).toBeNull();
+    const x = normalizeEsteira({ kind: "esteira", verticalPlacements: { facebook_positions: ["instream_video", "feed", "story"], instagram_positions: ["reels", "stream"] }, trackingSpecs: [{ fb_pixel: ["123456789"] }, "lixo"] });
+    expect(x.verticalPlacements).toEqual({ facebook_positions: ["instream_video", "story"], instagram_positions: ["reels"] });
+    expect(x.trackingSpecs).toEqual([{ fb_pixel: ["123456789"] }]);
+    expect(trackingPixels(x.trackingSpecs)).toEqual(["123456789"]);
+    expect(normalizeTracking("x")).toBeNull();
+  });
+  it("conferência: com par Feed + vertical, exige ao menos um posicionamento do vertical", () => {
+    const d = newEsteira();
+    d.items = [newEsteiraItem(d, { name: "A1", feed: toMedia({ id: "aaaaaaaaaa1", name: "a.mp4", kind: "video", width: 1080, height: 1350 }), vertical: toMedia({ id: "aaaaaaaaaa2", name: "b.mp4", kind: "video", width: 1080, height: 1920 }), bodies: ["x"] })];
+    d.verticalPlacements = { facebook_positions: [], instagram_positions: [] };
+    expect(checkEsteira(d).some((i) => i.message.includes("posicionamento para o arquivo vertical"))).toBe(true);
+    expect(checkEsteira(d).some((i) => i.message.includes("Rastreamento (pixel) não copiado"))).toBe(true);
   });
 });
