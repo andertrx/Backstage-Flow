@@ -59,6 +59,12 @@ check((await first.getByLabel("Nome do anúncio").inputValue()) === "OFERTA-01",
 check(await first.getByTestId("es-midia-vertical").getByText("OFERTA-01_9x16.mp4").isVisible(), "vertical no lugar certo");
 check((await first.getByTestId("es-textos").getByRole("textbox").count()) === 3, "cada criativo já vem com os 3 textos padrão");
 
+// Nomes em sequência a partir do primeiro
+await page.getByLabel("Nomes em sequência (opcional)").fill("ADS-01 | BLACK | 30/11/26");
+await page.getByRole("button", { name: "Numerar os nomes" }).click();
+check((await page.getByTestId("es-criativo").nth(2).getByLabel("Nome do anúncio").inputValue()) === "ADS-03 | BLACK | 30/11/26", "nomes numerados em sequência");
+await page.getByTestId("es-criativo").first().getByLabel("Nome do anúncio").fill("OFERTA-01");
+
 // Trocar um texto só de um criativo
 await page.getByTestId("es-criativo").nth(1).getByRole("textbox", { name: "Texto principal 1" }).fill("Texto só deste criativo");
 await page.waitForFunction(() => document.querySelector('[data-testid="es-estado"]')?.textContent === "Salvo", null, { timeout: 8000 });

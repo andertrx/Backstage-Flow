@@ -237,6 +237,14 @@ export function pairDriveFiles(files: DriveMediaFile[]): ProposedItem[] {
   }
   const out: ProposedItem[] = [];
   for (const list of groups.values()) {
+    // Par "001 Feed" + "001": quando só um diz que é Feed e o outro não tem marca nem formato conhecido, o outro é o vertical
+    // (não depende do Drive já ter informado o tamanho do vídeo).
+    const slots = list.map((f) => slotOf(f));
+    if (list.length === 2 && slots.includes("feed") && slots.includes(null)) {
+      const feed = list[slots.indexOf("feed")];
+      out.push({ name: baseName(feed.name), feed, vertical: list[slots.indexOf(null)], paired: true });
+      continue;
+    }
     const v = list.filter((f) => slotOf(f) === "vertical");
     const fd = list.filter((f) => slotOf(f) !== "vertical");
     if (list.length === 2 && v.length === 1 && fd.length === 1) {
@@ -336,4 +344,17 @@ export function esteiraPlan(d: EsteiraDraft): { kind: "criativo" | "anuncio"; lo
     { kind: "criativo" as const, localId: i.id, name: i.name, position: k * 2 },
     { kind: "anuncio" as const, localId: i.id, name: i.name, position: k * 2 + 1 },
   ]);
+}
+
+/**
+ * Nomes em sequência a partir do primeiro: "ADS-01 | BLACK | 30/11/26" → "ADS-01 ...", "ADS-02 ...", "ADS-03 ...".
+ * Usa o PRIMEIRO número do nome (mantém os zeros à esquerda). Sem número, acrescenta " 01", " 02"...
+ */
+export function sequenceNames(first: string, count: number): string[] {
+  const base = first.trim();
+  const m = /\d+/.exec(base);
+  if (!base) return [];
+  if (!m) return Array.from({ length: count }, (_, i) => `${base} ${String(i + 1).padStart(2, "0")}`);
+  const start = Number(m[0]);
+  return Array.from({ length: count }, (_, i) => `${base.slice(0, m.index)}${String(start + i).padStart(m[0].length, "0")}${base.slice(m.index + m[0].length)}`.slice(0, 200));
 }

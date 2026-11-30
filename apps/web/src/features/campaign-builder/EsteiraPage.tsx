@@ -2,7 +2,7 @@ import {
   AD_CTAS, applyPrepared, checkEsteira, checkSummary, type EsteiraDraft, type EsteiraItem, type EsteiraMedia, esteiraPublishBlockers, esteiraSupported,
   esteiraToWebsite, ESTEIRA_MAX_ITEMS, filledTexts, isEsteira, mediaToPrepare, newEsteiraItem, normalizeEsteira, pairDriveFiles,
   type ProposedItem, SUGGESTED_URL_TAGS, toMedia, urlTagsProblem, type AdCta, applyCopySet, copySetFromEsteira,
-  DEFAULT_VERTICAL, trackingPixels, VERTICAL_OPTIONS,
+  DEFAULT_VERTICAL, sequenceNames, trackingPixels, VERTICAL_OPTIONS,
 } from "@backstage/shared";
 import { AlertTriangle, ArrowLeft, ArrowLeftRight, CheckCircle2, CloudUpload, ExternalLink, Film, Folder, Image as ImageIcon, Plus, Rocket, ShieldCheck, Trash2, Wand2, XCircle } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -506,6 +506,7 @@ export function EsteiraPage() {
 
           <Section n={4} title={`Criativos (${draft.items.length})`} hint="Cada um vira um anúncio pausado no conjunto. Os textos de cada um podem ser trocados.">
             {draft.items.length > 0 && <Button variant="secondary" disabled={disabled} onClick={() => void applyDefaultsToAll()} data-testid="es-aplicar-todos">Aplicar textos padrão a todos</Button>}
+            {draft.items.length > 0 && <SequenceNames disabled={disabled} count={draft.items.length} first={draft.items[0].name} onApply={(names) => change({ ...draft, items: draft.items.map((x, i) => ({ ...x, name: names[i] ?? x.name })) })} />}
             {draft.items.length === 0 && <p className="text-sm text-slate-500">Nenhum criativo ainda. Leia a pasta do Drive no passo 3.</p>}
             {draft.items.map((it) => (
               <ItemCard key={it.id} item={it} disabled={disabled}
@@ -583,5 +584,21 @@ function VerticalPlacementsBox({ draft, disabled, onChange }: { draft: EsteiraDr
       </div>
       {!isDefault && <Button variant="ghost" className="px-2 py-1 text-xs" disabled={disabled} onClick={() => onChange({ ...DEFAULT_VERTICAL, facebook_positions: [...DEFAULT_VERTICAL.facebook_positions], instagram_positions: [...DEFAULT_VERTICAL.instagram_positions] })}>Voltar ao padrão (Stories e Reels)</Button>}
     </fieldset>
+  );
+}
+
+/** Nomes em sequência: digita o primeiro (ex.: "ADS-01 | BLACK | 30/11/26") e o CRM numera os outros, na ordem da lista. */
+function SequenceNames({ count, first, disabled, onApply }: { count: number; first: string; disabled: boolean; onApply: (names: string[]) => void }) {
+  const [value, setValue] = useState("");
+  const names = sequenceNames(value, count);
+  return (
+    <div className="flex flex-wrap items-end gap-2 rounded-xl bg-slate-50 p-3" data-testid="es-sequencia">
+      <div className="min-w-0 flex-1">
+        <Field label="Nomes em sequência (opcional)" hint={names.length ? `Vai de "${names[0]}" até "${names[names.length - 1]}", na ordem da lista.` : "Digite o nome do primeiro anúncio, com o número. Ex.: ADS-01 | BLACK | 30/11/26"}>
+          {(i) => <Input id={i} value={value} disabled={disabled} maxLength={200} placeholder={first || "ADS-01 | BLACK | 30/11/26"} onChange={(e) => setValue(e.target.value)} />}
+        </Field>
+      </div>
+      <Button variant="secondary" disabled={disabled || !names.length} onClick={() => { onApply(names); toast.success(`${names.length} nome(s) aplicados.`); }}>Numerar os nomes</Button>
+    </div>
   );
 }

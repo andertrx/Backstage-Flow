@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyPrepared, baseName, checkEsteira, esteiraPlan, esteiraPublishBlockers, isEsteira, mediaToPrepare, newEsteira, newEsteiraItem,
-  normalizeEsteira, pairDriveFiles, slotOf, toMedia, type DriveMediaFile, type EsteiraDraft, DEFAULT_VERTICAL, normalizeTracking, trackingPixels,
+  normalizeEsteira, pairDriveFiles, slotOf, toMedia, type DriveMediaFile, type EsteiraDraft, DEFAULT_VERTICAL, normalizeTracking, trackingPixels, sequenceNames,
 } from "./esteira.ts";
 
 const vid = (id: string, name: string, width: number | null = null, height: number | null = null): DriveMediaFile => ({ id: `${id}xxxxxxxxxx`, name, kind: "video", width, height });
@@ -115,5 +115,25 @@ describe("esteira — pixel e posicionamentos do vertical", () => {
     d.verticalPlacements = { facebook_positions: [], instagram_positions: [] };
     expect(checkEsteira(d).some((i) => i.message.includes("posicionamento para o arquivo vertical"))).toBe(true);
     expect(checkEsteira(d).some((i) => i.message.includes("Rastreamento (pixel) não copiado"))).toBe(true);
+  });
+});
+
+describe("esteira — nomes do Drive e nomes em sequência", () => {
+  it("par \"001 Feed\" + \"001\" sem formato informado pelo Drive: o sem marca vira o vertical", () => {
+    const r = pairDriveFiles([
+      { id: "aaaaaaaaaa1", name: "001 Feed.mp4", kind: "video", width: null, height: null },
+      { id: "aaaaaaaaaa2", name: "001.mp4", kind: "video", width: null, height: null },
+      { id: "aaaaaaaaaa3", name: "002 Feed.mp4", kind: "video", width: null, height: null },
+    ]);
+    expect(r[0]).toMatchObject({ name: "001", paired: true });
+    expect(r[0].feed?.id).toBe("aaaaaaaaaa1");
+    expect(r[0].vertical?.id).toBe("aaaaaaaaaa2");
+    expect(r[1]).toMatchObject({ name: "002", paired: false });
+  });
+  it("numera a partir do primeiro nome, mantendo os zeros", () => {
+    expect(sequenceNames("ADS-01 | BLACK | 30/11/26", 3)).toEqual(["ADS-01 | BLACK | 30/11/26", "ADS-02 | BLACK | 30/11/26", "ADS-03 | BLACK | 30/11/26"]);
+    expect(sequenceNames("ADS-09 | X", 2)).toEqual(["ADS-09 | X", "ADS-10 | X"]);
+    expect(sequenceNames("Black", 2)).toEqual(["Black 01", "Black 02"]);
+    expect(sequenceNames("  ", 2)).toEqual([]);
   });
 });
