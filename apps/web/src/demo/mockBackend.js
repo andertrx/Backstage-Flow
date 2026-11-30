@@ -4,7 +4,6 @@
  * do site (Etapa 27): as mesmas regras das funções do banco, em JavaScript.
  */
 import { handleOpsEnvios, seedOpsEnvios } from "./mockOpsEnvios.js";
-import { handleAdsBuilder, seedAdsBuilder } from "./mockAdsBuilder.js";
 import { handleCampaignBuilder, seedCampaignBuilder } from "./mockCampaignBuilder.js";
 import { handleWaGateway, seedWaGateway } from "./mockWaGateway.js";
 import { handleWaInstance, seedWaInstance } from "./mockWaInstance.js";
@@ -181,7 +180,6 @@ export function createMockDb({ role = "admin", userId = USER_ID, email = "ander@
     ...seedOpsTasks(),
     /** Envios semanais (Etapa 41). */
     ...seedOpsEnvios(),
-    ...seedAdsBuilder(),
     ...seedCampaignBuilder(),
     ...seedWaInstance(),
     ...seedWaGateway(),
@@ -738,8 +736,6 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
     if (url.includes("/rest/v1/ops_push_subscriptions")) {
       return res(200, db.pushSubs.filter((x) => x.user_id === userId).map(({ id, device, created_at, last_sent_at, last_error, disabled_at }) => ({ id, device, created_at, last_sent_at, last_error, disabled_at })));
     }
-    const adsBuilder = handleAdsBuilder({ db, url, parse, userId, role, res });
-    if (adsBuilder) return adsBuilder;
     const campaignBuilder = handleCampaignBuilder({ db, url, parse, userId, role, res });
     if (campaignBuilder) return campaignBuilder;
     const waInstance = handleWaInstance({ db, url, parse, role, res });
@@ -2347,7 +2343,7 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       }));
     }
 
-    // Páginas e Instagram das contas (Etapa 42.1: Criador de Anúncios)
+    // Páginas e Instagram das contas (usadas pelo Criar)
     if (url.includes("/rest/v1/ad_account_assets")) {
       const accountId = eqParam(url, "ad_account_id");
       return res(200, (db.adAccountAssets ?? []).filter((x) => !accountId || x.ad_account_id === accountId).sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "")));

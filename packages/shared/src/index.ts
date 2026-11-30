@@ -36,7 +36,6 @@ export * from "./operations/meetings.ts";
 export * from "./operations/notifications.ts";
 export * from "./operations/dashboard.ts";
 export * from "./operations/envios.ts";
-export * from "./ads/builder.ts";
 export * from "./campaign-builder/catalog.ts";
 export * from "./campaign-builder/model.ts";
 export * from "./campaign-builder/checklist.ts";

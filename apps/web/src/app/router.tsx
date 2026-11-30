@@ -45,7 +45,6 @@ const ResultsPage = lazy(() => import("@/features/results/ResultsPage.tsx").then
 const CampaignBuilderPage = lazy(() => import("@/features/campaign-builder/CampaignBuilderPage.tsx").then((m) => ({ default: m.CampaignBuilderPage })));
 const DraftEditorPage = lazy(() => import("@/features/campaign-builder/DraftEditorPage.tsx").then((m) => ({ default: m.DraftEditorPage })));
 const EsteiraPage = lazy(() => import("@/features/campaign-builder/EsteiraPage.tsx").then((m) => ({ default: m.EsteiraPage })));
-const AdsBuilderPage = lazy(() => import("@/features/ads-builder/AdsBuilderPage.tsx").then((m) => ({ default: m.AdsBuilderPage })));
 const AlertsPage = lazy(() => import("@/features/alerts/AlertsPage.tsx").then((m) => ({ default: m.AlertsPage })));
 const OpsLayout = lazy(() => import("@/features/operations/OpsLayout.tsx").then((m) => ({ default: m.OpsLayout })));
 const OpsStandalone = lazy(() => import("@/features/operations/OpsLayout.tsx").then((m) => ({ default: m.OpsStandalone })));
@@ -179,7 +178,7 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        // 21/11/2026: "Criar" = rascunhos de campanha + Criador de Anúncios, em abas (mesmas telas e mesma permissão de antes).
+        // "Criar" = rascunhos de campanha e esteira (o Criador de Anúncios saiu em 30/11/2026).
         path: "criar",
         element: (
           <RequirePermission permission="ads.builder">
@@ -191,12 +190,13 @@ export const router = createBrowserRouter([
           { path: "campanhas", element: <CampaignBuilderPage /> },
           { path: "campanhas/:id", element: <DraftEditorPage /> },
           { path: "esteira/:id", element: <EsteiraPage /> },
-          { path: "anuncios", element: <AdsBuilderPage /> },
+          // O antigo Criador de Anúncios saiu em 30/11/2026: o endereço leva aos rascunhos.
+          { path: "anuncios", element: <Navigate to="/criar/campanhas" replace /> },
         ],
       },
       { path: "criar-campanhas", element: <RedirectKeep to="/criar/campanhas" /> },
       { path: "criar-campanhas/:id", element: <RedirectDraft /> },
-      { path: "criador-de-anuncios", element: <RedirectKeep to="/criar/anuncios" /> },
+      { path: "criador-de-anuncios", element: <Navigate to="/criar/campanhas" replace /> },
       ...(["campaign", "ad_group", "ad"] as const).map((level) => ({
         path: `${{ campaign: "campanhas", ad_group: "conjuntos", ad: "anuncios" }[level]}/:id`,
         element: (

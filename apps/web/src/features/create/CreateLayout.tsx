@@ -1,16 +1,13 @@
 import { Outlet } from "react-router";
-import { ScrollTabs } from "@/components/ui/scroll-tabs.tsx";
 
-const TABS = [
-  { to: "/criar/campanhas", label: "Criar campanhas" },
-  { to: "/criar/anuncios", label: "Criador de Anúncios" },
-];
-
-/** Área "Criar" (21/11/2026): junta os rascunhos de campanha e o Criador de Anúncios, que eram dois itens do menu. As duas telas continuam como eram. */
+/**
+ * Área "Criar": rascunhos de campanha e a esteira de criativos.
+ * O antigo "Criador de Anúncios" (que montava o pedido para o Claude) saiu em 30/11/2026,
+ * então a área não tem mais abas.
+ */
 export function CreateLayout() {
   return (
     <div className="space-y-6">
-      <ScrollTabs label="Criar" tabs={TABS} />
       <Outlet />
     </div>
   );

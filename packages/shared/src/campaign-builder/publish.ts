@@ -9,7 +9,7 @@ import type { CampaignDraft } from "./model.ts";
 /**
  * Metas que o Meta oferece mas o Publicar ainda não monta (exigem evento, ligação ou dados do CRM).
  * Conversas (WhatsApp, Messenger, Direct) e Geração de leads (formulário no anúncio) já são publicadas.
- * Para as demais, crie no Gerenciador ou pelo Criador de Anúncios com o Claude.
+ * Para as demais, crie no Gerenciador de Anúncios do Meta.
  */
 export const PUBLISH_UNSUPPORTED_GOALS: readonly OptimizationGoal[] = [
   "QUALITY_LEAD", "QUALITY_CALL", "REMINDERS_SET", "EVENT_RESPONSES", "PAGE_LIKES",

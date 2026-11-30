@@ -1,25 +1,19 @@
-/** Teste de navegador (21/11/2026) — "Criar": rascunhos de campanha + Criador de Anúncios em abas; endereços antigos redirecionam. Supabase SIMULADO. */
+/** Teste de navegador — "Criar": um item só no menu; endereços antigos (inclusive o do Criador de Anúncios, removido em 30/11/2026) levam aos rascunhos. Supabase SIMULADO. */
 import { BASE, check, launch, login, mockSupabase } from "./support.mjs";
 
 const { browser, page, errors } = await launch();
 await mockSupabase(page, { role: "admin" });
 await login(page, "/criar-campanhas");
 await page.waitForURL("**/criar/campanhas");
-const abas = page.getByRole("navigation", { name: "Criar" });
-await abas.getByRole("link", { name: "Criador de Anúncios" }).waitFor();
-check((await abas.getByRole("link").allInnerTexts()).join("|") === "Criar campanhas|Criador de Anúncios", "duas abas: Criar campanhas e Criador de Anúncios");
+check(true, "/criar-campanhas antigo leva aos rascunhos");
 const menu = await page.getByRole("navigation", { name: "Menu principal" }).first().innerText();
 check(!/Criar campanhas|Criador de Anúncios/.test(menu) && /\bCriar\b/.test(menu), "o menu tem um item só: Criar");
-await abas.getByRole("link", { name: "Criador de Anúncios" }).click();
-await page.waitForURL("**/criar/anuncios");
-await page.getByTestId("ads-builder").waitFor();
-check(true, "aba Criador de Anúncios abre a tela de sempre");
-await page.goto(`${BASE}/criador-de-anuncios`);
-await page.waitForURL("**/criar/anuncios");
-check(true, "/criador-de-anuncios antigo leva à aba nova");
-await page.goto(`${BASE}/criar`);
-await page.waitForURL("**/criar/campanhas");
-check(true, "/criar abre os rascunhos");
+check(await page.getByText("Criador de Anúncios").count() === 0, "o Criador de Anúncios não aparece mais");
+for (const old of ["/criar/anuncios", "/criador-de-anuncios", "/criar"]) {
+  await page.goto(`${BASE}${old}`);
+  await page.waitForURL("**/criar/campanhas");
+  check(true, `${old} leva aos rascunhos`);
+}
 check(errors.length === 0, `sem erros no console (${errors.join(" | ")})`);
 await browser.close();
 

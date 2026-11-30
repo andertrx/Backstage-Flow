@@ -23,7 +23,7 @@ const PLATFORM_SPECIFIC = new Set([
   "features/integrations/GoogleCallbackPage.tsx",
   "features/integrations/ConnectionAccountsModal.tsx",
   "features/ad-accounts/api.ts",
-  // Etapa 42: o Criador de Anúncios monta pedidos para o Meta Ads (lista as contas do Meta).
+  // Listas das contas, páginas e Instagram do Meta usadas pelo "Criar" (o Criador de Anúncios da Etapa 42 saiu em 30/11/2026).
   "features/ads-builder/api.ts",
 ]);
 
