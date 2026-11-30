@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router";
 import { Alert } from "@/components/ui/alert.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card.tsx";
-import { Field, Input, Select } from "@/components/ui/field.tsx";
+import { Field, Input } from "@/components/ui/field.tsx";
 import { Modal } from "@/components/ui/modal.tsx";
 import { useMetaAccounts } from "@/features/ads-builder/api.ts";
 import { useAuth } from "@/features/auth/AuthProvider.tsx";
@@ -15,6 +15,7 @@ import { confirmar } from "@/lib/confirmStore.ts";
 import { toast } from "@/lib/toastStore.ts";
 import { CopySetsCard } from "./CopySets.tsx";
 import { TemplatesCard } from "./Templates.tsx";
+import { AccountPicker } from "./AccountPicker.tsx";
 import {
   type BuilderPersonPermission, useArchiveDraft, useUnarchiveDraft, useBuilderDrafts, useBuilderPeople, useBuilderPermissions, useCreateDraft, useSaveBuilderPermission,
 } from "./api.ts";
@@ -51,18 +52,7 @@ function NewDraftModal({ open, onClose, esteira = false }: { open: boolean; onCl
         <Field label="Nome do rascunho">
           {(id) => <Input id={id} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder={esteira ? "Ex.: Criativos Black — semana 2" : "Ex.: Black Friday — Cadastros"} />}
         </Field>
-        <Field label="Conta de anúncio (Meta)">
-          {(id) => (
-            <Select id={id} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-              <option value="">Escolha a conta...</option>
-              {accounts.data?.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.client_name} — {a.name}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
+        <AccountPicker label="Conta de anúncio (Meta)" value={accountId} onChange={setAccountId} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancelar</Button>
           <Button type="submit" loading={create.isPending} disabled={name.trim().length < 2 || !account}>{esteira ? "Começar" : "Criar rascunho"}</Button>

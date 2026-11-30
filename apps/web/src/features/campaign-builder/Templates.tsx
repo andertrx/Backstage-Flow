@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card.tsx";
 import { Field, Input, Select, Textarea } from "@/components/ui/field.tsx";
+import { AccountPicker } from "./AccountPicker.tsx";
 import { Modal } from "@/components/ui/modal.tsx";
 import { useMetaAccounts } from "@/features/ads-builder/api.ts";
 import { confirmar } from "@/lib/confirmStore.ts";
@@ -94,16 +95,9 @@ function ImportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
       <div className="space-y-4 p-5 text-sm" data-testid="modelo-copiar">
         <p className="text-slate-600">O CRM só <strong>lê</strong> a campanha no Meta e cria um rascunho aqui. A campanha original não muda.</p>
         {error && <Alert tone="error">{error}</Alert>}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Conta de anúncio">
-            {(id) => (
-              <Select id={id} value={accountId} onChange={(e) => { setAccountId(e.target.value); setCampaignId(""); imp.reset(); }}>
-                <option value="">Escolha a conta...</option>
-                {accounts.data?.map((a) => <option key={a.id} value={a.id}>{a.client_name} — {a.name}</option>)}
-              </Select>
-            )}
-          </Field>
-          <Field label="Campanha">
+        <AccountPicker value={accountId} onChange={(v) => { setAccountId(v); setCampaignId(""); imp.reset(); }} />
+        <div className="grid gap-3">
+          <Field label="Campanha" hint="Da mais recente para a mais antiga.">
             {(id) => (
               <Select id={id} value={campaignId} disabled={!accountId} onChange={(e) => { setCampaignId(e.target.value); imp.reset(); }}>
                 <option value="">Escolha a campanha...</option>
@@ -160,14 +154,7 @@ function UseTemplateModal({ template, onClose }: { template: BuilderTemplate | n
     <Modal title={`Usar o modelo "${template?.name ?? ""}"`} open={!!template} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4 p-5" noValidate data-testid="modelo-usar">
         {error && <Alert tone="error">{error}</Alert>}
-        <Field label="Conta de anúncio">
-          {(id) => (
-            <Select id={id} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-              <option value="">Escolha a conta...</option>
-              {accounts.data?.map((a) => <option key={a.id} value={a.id}>{a.client_name} — {a.name}</option>)}
-            </Select>
-          )}
-        </Field>
+        <AccountPicker value={accountId} onChange={setAccountId} />
         <p className="text-xs text-slate-500">Página, Instagram, pixel, públicos personalizados, imagens e vídeos você escolhe no rascunho (são de cada conta). O status não vem preenchido.</p>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancelar</Button>

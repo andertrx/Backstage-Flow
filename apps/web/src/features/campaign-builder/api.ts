@@ -380,10 +380,13 @@ export function useAccountAdSets(adAccountId: string | null | undefined) {
     staleTime: 2 * 60_000,
     queryFn: async () => {
       const { data, error } = await supabase.from("ad_groups")
-        .select("id, external_id, name, effective_status, campaign:campaigns(external_id, name, effective_status)")
+        .select("id, external_id, name, effective_status, first_seen_at, campaign:campaigns(external_id, name, effective_status, start_date, first_seen_at)")
         .eq("ad_account_id", adAccountId!).order("last_seen_at", { ascending: false }).limit(300);
       if (error) throw new FriendlyError(friendlyDbError(error, "Não conseguimos carregar os conjuntos da conta."));
-      return (data ?? []) as unknown as AccountAdSet[];
+      // Campanhas da mais recente para a mais antiga; dentro da campanha, conjuntos em ordem alfabética.
+      const rows = (data ?? []) as unknown as (AccountAdSet & { first_seen_at?: string; campaign: (AccountAdSet["campaign"] & { start_date?: string | null; first_seen_at?: string }) | null })[];
+      const when = (r: (typeof rows)[number]) => `${r.campaign?.start_date ?? ""}|${r.campaign?.first_seen_at ?? r.first_seen_at ?? ""}`;
+      return rows.sort((a, b) => when(b).localeCompare(when(a)) || (a.campaign?.name ?? "").localeCompare(b.campaign?.name ?? "", "pt-BR") || a.name.localeCompare(b.name, "pt-BR", { numeric: true }));
     },
   });
 }
@@ -531,7 +534,9 @@ export function useAccountCampaigns(adAccountId: string | null | undefined) {
     enabled: !!adAccountId,
     staleTime: 2 * 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("campaigns").select("external_id, name, effective_status").eq("ad_account_id", adAccountId!).order("last_seen_at", { ascending: false }).limit(200);
+      // Da mais recente para a mais antiga: data de início no Meta; sem data, quando o CRM viu a campanha pela primeira vez.
+      const { data, error } = await supabase.from("campaigns").select("external_id, name, effective_status").eq("ad_account_id", adAccountId!)
+        .order("start_date", { ascending: false, nullsFirst: false }).order("first_seen_at", { ascending: false }).limit(300);
       if (error) throw new FriendlyError(friendlyDbError(error, "Não conseguimos carregar as campanhas da conta."));
       return (data ?? []) as { external_id: string; name: string; effective_status: string | null }[];
     },

@@ -28,10 +28,15 @@ check(true, "começa sem modelos");
 // Copiar campanha do Meta → rascunho + modelo
 await page.getByTestId("modelo-copiar-abrir").click();
 const dlg = page.getByTestId("modelo-copiar");
+const empresas = await dlg.getByLabel("Empresa").locator("option").allTextContents();
+check(empresas.join("|") === "Todas as empresas|Acelera Atacado|Vonks", "filtro de empresas em ordem alfabética");
+await dlg.getByLabel("Empresa").selectOption(CLIENT.id);
+check((await dlg.getByLabel("Conta de anúncio").inputValue()) === A1.id, "empresa com uma conta só: a conta já vem escolhida");
 await dlg.getByLabel("Conta de anúncio").selectOption(A1.id);
 await dlg.getByLabel("Campanha").selectOption("120250000000001");
 await dlg.getByRole("button", { name: "Ler campanha no Meta" }).click();
 await dlg.getByTestId("modelo-lido").waitFor();
+await dlg.screenshot({ path: `${SHOTS}/35-19-filtro-empresa.png` });
 check(await dlg.getByText("1 conjunto(s) · 1 anúncio(s)", { exact: false }).isVisible(), "mostra o resumo da campanha lida");
 check(await dlg.getByTestId("modelo-notas").getByText("DESLIGADAS", { exact: false }).isVisible(), "avisa que as melhorias do original não são copiadas");
 check(await dlg.getByTestId("modelo-notas").getByText("escolhido de novo no Drive", { exact: false }).isVisible(), "avisa que a mídia precisa ser escolhida de novo");
