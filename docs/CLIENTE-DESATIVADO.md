@@ -130,3 +130,25 @@ Só depois de desativar, digitando o nome. Além de sumir de todas as telas, pas
 - Navegador: `e2e/client-deactivate.mjs` (gestor desativa e vê Reativar/Excluir; visualizador não vê e é recusado).
 - **Achado no caminho:** as regras novas precisavam de permissão de execução para quem está logado (corrigido).
 - **Não testado:** o Account Manager pela tela (o papel "equipe" não abre Clientes); a exclusão de um cliente com envios semanais, webhooks e WhatsApp reais (os 2 clientes desativados de hoje não têm).
+
+# Desativado sai de todas as telas do dia a dia (30/11/2026)
+
+**Pedido do Ander:** "quando eu desabilito a empresa, quero que ela saia de tudo". Abraço de Algodão e Look Oito Oito (desativadas) ainda apareciam como "Atrasada" na Situação da coleta do Monitoramento.
+
+## O que mudou
+- **Monitoramento → Situação da coleta**, **Sincronização** e o aviso de dados atrasados: a função `sync_overview` não devolve mais contas de cliente desativado ou excluído. A contagem "Atrasada" deixou de contar as duas (no banco real: de 32 para 30 contas listadas).
+- **Campanhas**, **Relatórios**, **Meta Ads**, **Google Ads** e **Visão executiva**: com "Todos os clientes", só entram os clientes ativos (a mesma regra que o Dashboard já usava).
+- Já escondiam antes: Dashboard, Contas (aba Contas ativas), Saldo, Criar campanhas.
+
+## O que continua (decisão do Ander)
+- A tela **Clientes** mostra o desativado na aba "Desativado", para poder reativar.
+- **Dashboard e Histórico** mantêm a opção de incluir desativados (para olhar o passado).
+- Escolhendo o cliente desativado direto no filtro, os números dele continuam acessíveis.
+- **Nada é apagado.** Reativando o cliente, ele volta a aparecer em tudo.
+
+## Banco
+- Migração `20261130170000_sync_overview_sem_cliente_encerrado.sql` (só troca a função; nenhuma tabela nova).
+
+## Testes
+- `client-deactivate.mjs` ganhou 3 checagens: Monitoramento sem o desativado; Campanhas e Meta Ads em "Todos os clientes" sem o desativado.
+- Conferido no banco real: `sync_overview` devolve 30 contas e nenhuma das duas empresas desativadas.

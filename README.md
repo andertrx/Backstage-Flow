@@ -223,6 +223,7 @@ O projeto é construído em etapas. A documentação de cada etapa fica em [`doc
 - [Política de Privacidade e Termos de Serviço (páginas públicas)](docs/POLITICA-E-TERMOS.md) ✅ 22/10
 - [Desativar cliente (para sincronização, alertas, planilha, e-mail, acesso e tracking)](docs/CLIENTE-DESATIVADO.md) ✅ 23/10
 - [Contas ativas × clientes desativados e Excluir cliente](docs/CLIENTE-DESATIVADO.md#contas-ativas--desativadas-e-excluir-cliente-23102026-à-tarde) ✅ 23/10
+- [Desativado sai de todas as telas do dia a dia (Monitoramento, Sincronização, Campanhas, Relatórios, Meta/Google Ads)](docs/CLIENTE-DESATIVADO.md#desativado-sai-de-todas-as-telas-do-dia-a-dia-30112026) ✅ 30/11
 
 ## Estrutura
 

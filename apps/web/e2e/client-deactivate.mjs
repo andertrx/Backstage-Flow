@@ -57,6 +57,22 @@ const clean = (s) => s.replace(/ /g, " ").replace(/\s+/g, " ").trim();
   await page.getByText("Loja Que Saiu").first().waitFor();
   check(true, "aba \"Desativado\" da lista de Clientes mostra o desativado");
 
+  // 30/11/2026: desativado sai também do Monitoramento (situação da coleta), Campanhas, Relatórios e Meta Ads
+  db.monitorAlerts.length = 0; // os alertas deste teste têm só os campos da desativação; a tela de Monitoramento precisa dos completos
+  await page.goto(`${BASE}/monitoramento`);
+  await page.locator("#coleta").waitFor();
+  await page.waitForTimeout(1500);
+  const monitorText = await page.locator("main").innerText();
+  check(!monitorText.includes("Conta Que Saiu") && !monitorText.includes("Loja Que Saiu"), "Monitoramento: o cliente desativado não aparece (situação da coleta)");
+  const lastCall = (fn) => db.rpcCalls.filter((c) => c.fn === fn).at(-1);
+  const semDesativado = (call) => Array.isArray(call?.p_client_ids) && !call.p_client_ids.includes(CLI) && call.p_client_ids.includes(OUTRO);
+  for (const [path, fn, label] of [["/campanhas", "campaign_table", "Campanhas"], ["/meta-ads", "platform_structure", "Meta Ads"]]) {
+    await page.goto(`${BASE}${path}`);
+    await page.waitForFunction((f) => true, fn);
+    await page.waitForTimeout(1200);
+    check(semDesativado(lastCall(fn)), `${label} em "Todos os clientes": não entra o cliente desativado (${JSON.stringify(lastCall(fn)?.p_client_ids)})`);
+  }
+
   // Contas: aba de ativas e aba de desativados
   await page.goto(`${BASE}/contas`);
   await page.getByTestId("health-row").first().waitFor();

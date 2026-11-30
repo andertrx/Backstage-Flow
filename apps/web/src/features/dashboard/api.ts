@@ -10,7 +10,7 @@ import type { FilterAccount, FilterCampaign, SummaryRow } from "./types.ts";
  * Clientes ativos (25/10/2026): sem filtro de cliente, os números e as contas não incluem cliente
  * desativado. null = sem restrição (tela de Histórico, que guarda o passado de todos).
  */
-function useScopeClientIds(includeInactive: boolean): { ids: string[] | null; ready: boolean } {
+export function useScopeClientIds(includeInactive: boolean): { ids: string[] | null; ready: boolean } {
   const active = useActiveClients();
   if (includeInactive) return { ids: null, ready: true };
   return { ids: active.data ? active.data.map((c) => c.id) : null, ready: Boolean(active.data) };

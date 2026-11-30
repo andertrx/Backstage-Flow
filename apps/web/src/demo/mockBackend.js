@@ -2532,7 +2532,7 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
     // --- Sincronização
     if (url.includes("/rest/v1/rpc/sync_overview")) {
       db.rpcCalls.push({ fn: "sync_overview" });
-      const rows = db.adAccounts.filter((a) => !a.unlinked_at).map((a) => {
+      const rows = db.adAccounts.filter((a) => !a.unlinked_at && db.clients.find((c) => c.id === a.client_id)?.status !== "encerrado").map((a) => {
         const s = db.syncState[a.id] ?? {};
         const r = db.syncRuns.filter((x) => x.ad_account_id === a.id).sort((x, y) => y.started_at.localeCompare(x.started_at))[0];
         return {
