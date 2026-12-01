@@ -29,7 +29,7 @@ type SaveState = "salvo" | "salvando" | "pendente" | "erro" | "conflito";
  * for publicada no Supabase (sem isso, o servidor antigo criaria só no conjunto principal).
  * Troque para true ao publicar. O teste de navegador liga pela chave "bf.esteira.varios" do navegador.
  */
-const VARIOS_CONJUNTOS_PUBLICADO = false;
+const VARIOS_CONJUNTOS_PUBLICADO = true;
 function variosConjuntosLigado() {
   if (VARIOS_CONJUNTOS_PUBLICADO) return true;
   try {
