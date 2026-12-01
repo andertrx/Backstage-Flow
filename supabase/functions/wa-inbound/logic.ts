@@ -29,6 +29,7 @@ export interface EchoOut {
 
 /** Texto de uma mensagem para a caixa de conversas (só com a opção ligada no site e o aviso confirmado). */
 export interface StoreOut {
+  kind: "inbound" | "echo";
   wa_hash: string;
   direction: "recebida" | "enviada";
   message_key: string;
@@ -64,6 +65,7 @@ export async function planGatewayPayload(payload: unknown, nowMs: number) {
     }
     if (m.text.trim() || m.media) {
       store.push({
+        kind: m.kind,
         wa_hash: await sha256Hex(m.phone),
         direction: m.kind === "echo" ? "enviada" : "recebida",
         message_key: (await sha256Hex(m.id)).slice(0, 40),

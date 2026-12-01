@@ -57,8 +57,9 @@ Deno.serve(async (req) => {
       if (error) throw error;
     }
     // Texto: só com a opção ligada no site e o aviso confirmado (o banco confere); guardado sem prazo (Tracking T5.7).
+    // Ecos de frases NÃO entram no armazenamento — servem só para o matching de triggers.
     if (auth.store_messages) {
-      for (const msg of store.filter((m) => !m.history)) {
+      for (const msg of store.filter((m) => !m.history && m.kind !== "echo")) {
         const { error } = await db.rpc("wa_message_store", { p: { connection_id: id, ...msg } });
         if (error) throw error;
       }
