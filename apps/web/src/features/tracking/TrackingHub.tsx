@@ -10,7 +10,8 @@ import { useActiveClients } from "@/features/clients/api.ts";
 import { ContactsPage } from "@/features/contacts/ContactsPage.tsx";
 import { cn } from "@/lib/cn.ts";
 import { useSearchParamsUpdater } from "@/lib/useSearchParamsUpdater.ts";
-import { useWaSuggestions } from "./api.ts";
+import { useTrackingContainers, useWaAiSettings, useWaSuggestions, useWhatsAppConnections } from "./api.ts";
+import { suggestionsStatus } from "./suggestionsStatus.ts";
 import { ConfigSection, SectionIndex } from "@/components/ui/section.tsx";
 import { ApagarHistoricoCard } from "./ApagarHistoricoCard.tsx";
 import { ConversationsPanel } from "./ConversationsPage.tsx";
@@ -58,6 +59,16 @@ export function TrackingHub() {
   const legacy = ["sites", "origens", "saude", "leads"].includes(asked ?? "") ? "site" : asked;
   const tab = shown.find((t) => t.id === legacy)?.id ?? shown.find((t) => t.id === "site")!.id;
   const sugestoesNasConversas = canConversations && can(role, "tracking.suggestions");
+  // 01/12/2026: com um cliente escolhido, a faixa aparece sempre, com a situação da IA e do WhatsApp dele.
+  const containers = useTrackingContainers();
+  const conexoes = useWhatsAppConnections(sugestoesNasConversas && (containers.data ?? []).length > 0);
+  const aiSettings = useWaAiSettings(sugestoesNasConversas);
+  const clienteSugestoes = (suggestions.data ?? []).filter((x) => !clientId || x.client_id === clientId);
+  const situacao = clientId && sugestoesNasConversas
+    ? suggestionsStatus(
+      (conexoes.data ?? []).filter((w) => (containers.data ?? []).find((c) => c.id === w.container_id)?.client_id === clientId),
+      aiSettings.data, clienteSugestoes)
+    : null;
 
   // 25/11/2026: endereços antigos das abas que saíram (?aba=whatsapp, ?aba=sugestoes) levam ao lugar novo.
   useEffect(() => {
@@ -148,16 +159,22 @@ export function TrackingHub() {
             ))}
           </nav>
 
-          {tab === "conversas" && sugestoesNasConversas && (suggestions.data ?? []).some((x) => !clientId || x.client_id === clientId) && (
+          {tab === "conversas" && sugestoesNasConversas && (clientId || clienteSugestoes.length > 0) && (
             <details open={pending > 0 || params.get("sugestoes") === "1" || undefined} className="group rounded-xl bg-white ring-1 ring-slate-200" data-testid="conversas-sugestoes">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-3 text-sm font-semibold text-slate-900 hover:text-brand-700" data-testid="tracking-panel-tab-sugestoes">
                 <span className="flex items-center gap-2"><Sparkles className="size-4 text-brand-600" aria-hidden />
                   Vendas sugeridas pela IA{(() => { const n = (suggestions.data ?? []).filter((x) => x.status === "pendente" && (!clientId || x.client_id === clientId)).length; return n > 0 ? ` (${n})` : ""; })()}
                 </span>
-                <ChevronDown className="size-4 text-slate-400 transition-transform group-open:rotate-180" aria-hidden />
+                {situacao && (
+                  <span className={cn("ml-auto hidden min-w-0 truncate text-xs font-normal sm:block", situacao.blocked ? "text-amber-700" : "text-slate-500")} data-testid="conversas-sugestoes-situacao" title={situacao.parts.join(" · ")}>
+                    {situacao.parts.join(" · ")}
+                  </span>
+                )}
+                <ChevronDown className="size-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden />
               </summary>
               <div className="border-t border-slate-100 p-3">
-                <SuggestionsSection suggestions={(suggestions.data ?? []).filter((x) => !clientId || x.client_id === clientId)} clientName={(id) => clients.find((c) => c.id === id)?.name ?? "Cliente"} />
+                {situacao && <p className={cn("mb-3 text-xs sm:hidden", situacao.blocked ? "text-amber-700" : "text-slate-500")}>{situacao.parts.join(" · ")}</p>}
+                <SuggestionsSection suggestions={clienteSugestoes} clientName={(id) => clients.find((c) => c.id === id)?.name ?? "Cliente"} />
               </div>
             </details>
           )}

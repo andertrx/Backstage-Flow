@@ -71,6 +71,16 @@ function seed(db) {
   await page.getByTestId("wa-suggestion").filter({ hasText: "Ana" }).getByRole("button", { name: "Voltar para pendente" }).click();
   await page.getByText("Para conferir (1)").waitFor();
   check(db.waSuggestions.find((x) => x.push_name === "Ana").expires_at === null, "voltar para pendente tira o prazo");
+
+  // 01/12/2026: com o cliente escolhido, a faixa diz a situação da IA e do WhatsApp (ex.: WhatsApp desconectado).
+  db.whatsappConnections.push({ id: "w-sit", container_id: "t-cont", client_id: CLI, phone_number_id: "", waba_id: null, has_app_secret: false, enabled: true,
+    last_webhook_at: "2026-11-24T15:11:01Z", last_error_at: null, last_error_message: null, mode: "nao_oficial", display_phone: null, verified_name: null,
+    store_messages: true, store_ack_at: "2026-11-08T12:00:00Z", ai_suggest: true, gateway_state: "desconectado", excluded_at: null });
+  await page.goto(page.url().replace(/\?.*$/, "") + `?aba=conversas&cliente=${CLI}`);
+  await page.getByTestId("conversas-sugestoes-situacao").waitFor();
+  const situacao = await page.getByTestId("conversas-sugestoes-situacao").innerText();
+  check(situacao.includes("IA ligada") && situacao.includes("WhatsApp desconectado (última mensagem recebida em 24/11)") && situacao.includes("1 para conferir"),
+    `faixa mostra a situação: ${situacao}`);
   check(errors.length === 0, `sem erros no navegador (${errors.join(" | ")})`);
   await browser.close();
 }
