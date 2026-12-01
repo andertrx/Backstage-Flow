@@ -20,3 +20,4 @@ supabase/.branches/
 
 # HTML temporario da geracao do PDF de documentacao
 docs/documentacao/.documentacao.html
+docs/documentacao/.apresentacao.html
