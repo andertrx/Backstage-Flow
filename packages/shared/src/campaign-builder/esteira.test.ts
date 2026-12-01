@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyPrepared, baseName, checkEsteira, esteiraPlan, esteiraPublishBlockers, isEsteira, mediaToPrepare, newEsteira, newEsteiraItem,
-  normalizeEsteira, pairDriveFiles, slotOf, toMedia, type DriveMediaFile, type EsteiraDraft, DEFAULT_VERTICAL, normalizeTracking, trackingPixels, sequenceNames,
+  normalizeEsteira, pairDriveFiles, slotOf, toMedia, type DriveMediaFile, type EsteiraDraft, DEFAULT_VERTICAL, normalizeTracking, trackingPixels, sequenceNames, platformGroups, esteiraTargets, ESTEIRA_MAX_ADS,
 } from "./esteira.ts";
 
 const vid = (id: string, name: string, width: number | null = null, height: number | null = null): DriveMediaFile => ({ id: `${id}xxxxxxxxxx`, name, kind: "video", width, height });
@@ -135,5 +135,30 @@ describe("esteira — nomes do Drive e nomes em sequência", () => {
     expect(sequenceNames("ADS-09 | X", 2)).toEqual(["ADS-09 | X", "ADS-10 | X"]);
     expect(sequenceNames("Black", 2)).toEqual(["Black 01", "Black 02"]);
     expect(sequenceNames("  ", 2)).toEqual([]);
+  });
+
+  it("vários conjuntos (01/12): mesmo nome, mesmo destino, limite de anúncios e plano por grupo de plataformas", () => {
+    const d = ready();
+    const cj = (id: string, name: string, dest = "WHATSAPP") => ({ adSetId: id, adSetName: name, campaignId: "1202", campaignName: "CP-7.6", destinationType: dest });
+    d.extraTargets = [cj("2", "CJ-04"), cj("3", "CJ-05")];
+    expect(esteiraTargets(d).map((t) => t.adSetId)).toEqual(["120250174283950625", "2", "3"]);
+    expect(checkEsteira(d).filter((x) => x.level === "erro")).toEqual([]);
+    // Sem grupos: um criativo por conjunto; com grupos: criativo compartilhado
+    expect(esteiraPlan(d).map((p) => `${p.kind}:${p.target}`)).toEqual(["criativo:0", "anuncio:0", "criativo:1", "anuncio:1", "criativo:2", "anuncio:2"]);
+    const plan = esteiraPlan(d, platformGroups([["facebook", "instagram"], ["instagram", "facebook"], ["instagram"]]));
+    expect(plan.map((p) => `${p.kind}:${p.target}`)).toEqual(["criativo:0", "anuncio:0", "anuncio:1", "criativo:2", "anuncio:2"]);
+    expect(plan.map((p) => p.position)).toEqual([0, 1, 2, 3, 4]);
+    expect(plan[2].name).toBe("OFERTA-01 → CJ-04");
+    // Destino diferente: erro
+    d.extraTargets = [cj("2", "CJ-SITE", "WEBSITE")];
+    expect(checkEsteira(d).some((x) => x.level === "erro" && x.message.includes("CJ-SITE"))).toBe(true);
+    // Limite de anúncios (criativos × conjuntos)
+    d.extraTargets = [cj("2", "CJ-04")];
+    d.items = Array.from({ length: ESTEIRA_MAX_ADS / 2 + 1 }, () => ({ ...d.items[0], id: Math.random().toString(36) }));
+    expect(checkEsteira(d).some((x) => x.message.includes(`até ${ESTEIRA_MAX_ADS}`))).toBe(true);
+    // Guardar e ler de volta: sem repetir o principal, sem repetidos
+    const n = normalizeEsteira({ ...JSON.parse(JSON.stringify(ready())), extraTargets: [cj("120250174283950625", "dup"), cj("2", "a"), cj("2", "b"), { adSetId: "x" }] });
+    expect(n.extraTargets.map((t) => t.adSetId)).toEqual(["2"]);
+    expect(normalizeEsteira({ ...JSON.parse(JSON.stringify(ready())), target: null, extraTargets: [cj("2", "a")] }).extraTargets).toEqual([]);
   });
 });

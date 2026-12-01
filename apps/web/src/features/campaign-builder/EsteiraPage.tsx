@@ -2,7 +2,7 @@ import {
   AD_CTAS, applyPrepared, checkEsteira, checkSummary, type EsteiraDraft, type EsteiraItem, type EsteiraMedia, esteiraPublishBlockers, esteiraSupported,
   esteiraToWebsite, ESTEIRA_MAX_ITEMS, filledTexts, isEsteira, mediaToPrepare, newEsteiraItem, normalizeEsteira, pairDriveFiles,
   type ProposedItem, SUGGESTED_URL_TAGS, toMedia, urlTagsProblem, type AdCta, applyCopySet, copySetFromEsteira,
-  DEFAULT_VERTICAL, sequenceNames, trackingPixels, VERTICAL_OPTIONS,
+  DEFAULT_VERTICAL, sequenceNames, trackingPixels, VERTICAL_OPTIONS, esteiraTargets, ESTEIRA_MAX_TARGETS,
 } from "@backstage/shared";
 import { AlertTriangle, ArrowLeft, ArrowLeftRight, CheckCircle2, CloudUpload, ExternalLink, Film, Folder, Image as ImageIcon, Plus, Rocket, ShieldCheck, Trash2, Wand2, XCircle } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -16,7 +16,7 @@ import { confirmar } from "@/lib/confirmStore.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { toast } from "@/lib/toastStore.ts";
 import {
-  type AdSetInfo, prepareMedia, saveDraftData, useAccountAdSets, useAdSetAds, useAdSetInfo, useAdTemplate, useBuilderDraft, useBuilderPermissions,
+  type AccountAdSet, type AdSetInfo, prepareMedia, saveDraftData, useAccountAdSets, useAdSetAds, useAdSetInfo, useAdTemplate, useBuilderDraft, useBuilderPermissions,
   useCopySets, useDraftAccount, useDriveList, useDriveThumb, usePublishDraft, usePublishHistory,
 } from "./api.ts";
 import { AutomationsBadge } from "./DraftEditorPage.tsx";
@@ -24,6 +24,21 @@ import { ApproachMessages, CopySetModal, TextList } from "./CopySets.tsx";
 import { type SendProgress, SendProgressView, sendVideo } from "./videoSend.tsx";
 
 type SaveState = "salvo" | "salvando" | "pendente" | "erro" | "conflito";
+/**
+ * "Subir também em outros conjuntos" (01/12/2026): só aparece depois que a função meta-builder com essa parte
+ * for publicada no Supabase (sem isso, o servidor antigo criaria só no conjunto principal).
+ * Troque para true ao publicar. O teste de navegador liga pela chave "bf.esteira.varios" do navegador.
+ */
+const VARIOS_CONJUNTOS_PUBLICADO = false;
+function variosConjuntosLigado() {
+  if (VARIOS_CONJUNTOS_PUBLICADO) return true;
+  try {
+    return localStorage.getItem("bf.esteira.varios") === "1";
+  } catch {
+    return false;
+  }
+}
+
 const DEST_LABEL: Record<string, string> = { WHATSAPP: "WhatsApp", MESSENGER: "Messenger", INSTAGRAM_DIRECT: "Direct do Instagram", WEBSITE: "Site", "": "Site" };
 
 function Section({ n, title, hint, children }: { n: number; title: string; hint?: ReactNode; children: ReactNode }) {
@@ -173,8 +188,12 @@ function PublishBox({ draftId, draft, accountName, accountExternalId, canPublish
   }
 
   async function run() {
-    const n = draft.items.length;
-    if (!(await confirmar(`Serão criados ${n} anúncio(s) PAUSADO(S) no conjunto "${draft.target?.adSetName}" da conta "${accountName}". O conjunto e a campanha não mudam. Subir agora?`))) return;
+    const targets = esteiraTargets(draft);
+    const n = draft.items.length * targets.length;
+    const where = targets.length > 1
+      ? `em ${targets.length} conjuntos (${targets.map((t) => `"${t.adSetName}"`).join(", ")}), com o mesmo nome em todos,`
+      : `no conjunto "${draft.target?.adSetName}"`;
+    if (!(await confirmar(`Serão criados ${n} anúncio(s) PAUSADO(S) ${where} da conta "${accountName}". Os conjuntos e as campanhas não mudam. Subir agora?`))) return;
     await flush();
     key.current ??= (globalThis.crypto?.randomUUID?.() ?? `op-${Date.now()}-${Math.random().toString(36).slice(2)}`);
     publish.mutate({ draftId, operationKey: key.current }, {
@@ -197,7 +216,7 @@ function PublishBox({ draftId, draft, accountName, accountExternalId, canPublish
           <Button className="w-full" loading={publish.isPending} disabled={disabled || blockers.length > 0 || !accountExternalId || !!sending} onClick={() => void run()} data-testid="es-subir">
             <Rocket className="size-4" aria-hidden /> Subir criativos (pausados)
           </Button>
-          <p className="text-xs text-slate-500">Cria cada criativo e o anúncio <strong>pausado</strong> no conjunto escolhido. Nada é ativado.</p>
+          <p className="text-xs text-slate-500">Cria cada criativo e o anúncio <strong>pausado</strong> {draft.extraTargets.length ? `em cada um dos ${draft.extraTargets.length + 1} conjuntos escolhidos` : "no conjunto escolhido"}. Nada é ativado.</p>
           {blockers.length > 0 && (
             <ul className="space-y-1 text-xs text-amber-800" data-testid="es-bloqueios">
               {blockers.slice(0, 4).map((b, i) => <li key={i}>• {b.message}</li>)}
@@ -325,12 +344,28 @@ export function EsteiraPage() {
 
   async function chooseAdSet(externalId: string) {
     if (!draft || !accountId) return;
-    if (!externalId) { setInfo(null); change({ ...draft, target: null }); return; }
+    if (!externalId) { setInfo(null); change({ ...draft, target: null, extraTargets: [] }); return; }
     try {
       const r = await adSetInfo.mutateAsync({ adAccountId: accountId, adSetId: externalId });
       setInfo(r);
       setTemplateAd("");
-      change({ ...draft, target: { adSetId: r.id, adSetName: r.name, campaignId: r.campaignId, campaignName: r.campaignName, destinationType: r.destinationType } });
+      change({ ...draft, target: { adSetId: r.id, adSetName: r.name, campaignId: r.campaignId, campaignName: r.campaignName, destinationType: r.destinationType }, extraTargets: draft.extraTargets.filter((x) => x.adSetId !== r.id) });
+    } catch { /* a mensagem aparece abaixo do campo */ }
+  }
+
+  /** Conjunto extra: lê no Meta (destino) antes de pôr na lista; destino diferente do principal não entra. */
+  async function addExtra(externalId: string) {
+    if (!draft || !accountId || !draft.target) return;
+    try {
+      const r = await adSetInfo.mutateAsync({ adAccountId: accountId, adSetId: externalId });
+      const same = r.destinationType === draft.target.destinationType || (esteiraToWebsite(r.destinationType) && esteiraToWebsite(draft.target.destinationType));
+      if (!same) {
+        toast.error(`"${r.name}" leva para ${DEST_LABEL[r.destinationType] ?? (r.destinationType || "o site")}, diferente do conjunto principal. Ele não entrou.`);
+        return;
+      }
+      const cur = latest.current.draft ?? draft;
+      if (cur.extraTargets.some((x) => x.adSetId === r.id) || cur.target?.adSetId === r.id) return;
+      change({ ...cur, extraTargets: [...cur.extraTargets, { adSetId: r.id, adSetName: r.name, campaignId: r.campaignId, campaignName: r.campaignName, destinationType: r.destinationType }] });
     } catch { /* a mensagem aparece abaixo do campo */ }
   }
 
@@ -412,6 +447,10 @@ export function EsteiraPage() {
                   </p>
                 )}
               </div>
+            )}
+            {draft.target && variosConjuntosLigado() && (
+              <ExtraTargets draft={draft} adSets={adSets.data ?? []} disabled={disabled} busy={adSetInfo.isPending}
+                onAdd={(x) => void addExtra(x)} onRemove={(x) => change({ ...draft, extraTargets: draft.extraTargets.filter((t) => t.adSetId !== x) })} />
             )}
           </Section>
 
@@ -599,6 +638,64 @@ function SequenceNames({ count, first, disabled, onApply }: { count: number; fir
         </Field>
       </div>
       <Button variant="secondary" disabled={disabled || !names.length} onClick={() => { onApply(names); toast.success(`${names.length} nome(s) aplicados.`); }}>Numerar os nomes</Button>
+    </div>
+  );
+}
+
+/**
+ * Outros conjuntos que recebem os MESMOS anúncios, com o mesmo nome (01/12/2026).
+ * Mostra os conjuntos da mesma campanha; dá para abrir os das outras campanhas da conta.
+ */
+function ExtraTargets({ draft, adSets, disabled, busy, onAdd, onRemove }: {
+  draft: EsteiraDraft; adSets: AccountAdSet[]; disabled: boolean; busy: boolean; onAdd: (externalId: string) => void; onRemove: (externalId: string) => void;
+}) {
+  const [all, setAll] = useState(false);
+  const main = draft.target!;
+  const chosen = new Set(draft.extraTargets.map((t) => t.adSetId));
+  const full = draft.extraTargets.length + 1 >= ESTEIRA_MAX_TARGETS;
+  const others = adSets.filter((s) => s.external_id !== main.adSetId);
+  const sameCampaign = others.filter((s) => s.campaign?.external_id === main.campaignId);
+  const list = all ? others : sameCampaign;
+  // Escolhidos que não estão na lista visível (de outra campanha) continuam aparecendo.
+  const hidden = draft.extraTargets.filter((t) => !list.some((s) => s.external_id === t.adSetId));
+  const label = (s: AccountAdSet) => `${all ? `${s.campaign?.name ?? "Campanha"} › ` : ""}${s.name}${s.effective_status && s.effective_status !== "ACTIVE" ? ` (${s.effective_status.toLowerCase()})` : ""}`;
+  return (
+    <div className="space-y-2 rounded-xl border border-slate-200 p-3" data-testid="es-outros-conjuntos">
+      <div>
+        <p className="text-sm font-medium text-slate-700">Subir também em outros conjuntos</p>
+        <p className="text-xs text-slate-500">Os mesmos anúncios, com o <strong>mesmo nome</strong>, em cada conjunto marcado. Só entram conjuntos com o mesmo destino do principal. Até {ESTEIRA_MAX_TARGETS} conjuntos.</p>
+      </div>
+      {list.length === 0 && hidden.length === 0 && <p className="text-xs text-slate-500">{all ? "Não há outros conjuntos nesta conta." : "Não há outros conjuntos nesta campanha."}</p>}
+      <ul className="max-h-56 space-y-1 overflow-y-auto">
+        {hidden.map((t) => (
+          <li key={t.adSetId}>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked disabled={disabled} onChange={() => onRemove(t.adSetId)} />
+              <span>{t.campaignName} › {t.adSetName}</span>
+            </label>
+          </li>
+        ))}
+        {list.map((s) => {
+          const on = chosen.has(s.external_id);
+          return (
+            <li key={s.id}>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={on} disabled={disabled || busy || (!on && full)} data-testid="es-outro-conjunto"
+                  onChange={(e) => (e.target.checked ? onAdd(s.external_id) : onRemove(s.external_id))} />
+                <span>{label(s)}</span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className="text-xs font-medium text-brand-700 hover:underline" onClick={() => setAll((v) => !v)}>
+        {all ? "Mostrar só os desta campanha" : "Mostrar conjuntos de outras campanhas"}
+      </button>
+      {draft.extraTargets.length > 0 && (
+        <p className="text-xs text-slate-600" data-testid="es-outros-resumo">
+          {draft.extraTargets.length + 1} conjuntos · {draft.items.length * (draft.extraTargets.length + 1)} anúncio(s) ao subir.
+        </p>
+      )}
     </div>
   );
 }

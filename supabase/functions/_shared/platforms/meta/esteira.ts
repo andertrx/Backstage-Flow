@@ -11,7 +11,7 @@
 import {
   type AutomationsCheck, enabledFeatures,
 } from "../../../../../packages/shared/src/campaign-builder/automations.ts";
-import { esteiraPlan, esteiraToWebsite, type EsteiraDraft, type EsteiraItem, type EsteiraMedia, filledTexts, normalizeVertical, VERTICAL_OPTIONS, type VerticalPlacements } from "../../../../../packages/shared/src/campaign-builder/esteira.ts";
+import { esteiraPlan, esteiraTargets, esteiraToWebsite, platformGroups, type EsteiraDraft, type EsteiraItem, type EsteiraMedia, filledTexts, normalizeVertical, VERTICAL_OPTIONS, type VerticalPlacements } from "../../../../../packages/shared/src/campaign-builder/esteira.ts";
 import { controlFields, failure, type ItemResult, type PublishDeps, type PublishOutcome } from "./publish.ts";
 
 export const WHATSAPP_LINK = "https://api.whatsapp.com/send";
@@ -121,8 +121,11 @@ function rule(priority: number, placements: Record<string, string[]>, kind: stri
 export interface EsteiraCtx {
   externalId: string;
   draft: EsteiraDraft;
-  /** Plataformas do conjunto (lidas do Meta). Vazio = posicionamentos automáticos. */
-  adSetPlatforms: string[];
+  /**
+   * Plataformas de cada conjunto (lidas do Meta), na ordem de esteiraTargets (principal primeiro).
+   * Vazio = posicionamentos automáticos.
+   */
+  platformsByTarget: string[][];
 }
 
 const act = (externalId: string) => `act_${externalId.replace(/^act_/, "")}`;
@@ -130,13 +133,14 @@ const act = (externalId: string) => `act_${externalId.replace(/^act_/, "")}`;
 /** Cria criativo e anúncio de cada item, em ordem. Para no primeiro erro; no fim relê cada objeto no Meta. */
 export async function runEsteira(deps: PublishDeps, ctx: EsteiraCtx, onItem: (position: number, r: ItemResult) => Promise<void>): Promise<PublishOutcome> {
   const d = ctx.draft;
-  const adSetId = d.target?.adSetId;
-  if (!adSetId) throw new Error("Escolha o conjunto antes de subir.");
-  const plan = esteiraPlan(d);
+  const targets = esteiraTargets(d);
+  if (!targets.length) throw new Error("Escolha o conjunto antes de subir.");
+  const platforms = targets.map((_, t) => (ctx.platformsByTarget[t]?.length ? ctx.platformsByTarget[t] : FALLBACK_PLATFORMS));
+  const plan = esteiraPlan(d, platformGroups(platforms));
   const base = act(ctx.externalId);
   const created = new Map<number, string>();
+  /** Criativo de cada item em cada grupo de plataformas: `${item}|${grupo}`. */
   const creativeIds = new Map<string, string>();
-  const rest = ctx.adSetPlatforms.length ? ctx.adSetPlatforms : FALLBACK_PLATFORMS;
   let stopped = false;
 
   for (const p of plan) {
@@ -144,9 +148,10 @@ export async function runEsteira(deps: PublishDeps, ctx: EsteiraCtx, onItem: (po
     const item = d.items.find((x) => x.id === p.localId)!;
     try {
       const fields = p.kind === "criativo"
-        ? esteiraCreativeFields(d, item, rest)
+        ? esteiraCreativeFields(d, item, platforms[p.target])
         : {
-          name: item.name.slice(0, 255), adset_id: adSetId, creative: JSON.stringify({ creative_id: creativeIds.get(item.id) }), status: "PAUSED",
+          // O mesmo nome do anúncio em todos os conjuntos (pedido do Ander, 01/12/2026).
+          name: item.name.slice(0, 255), adset_id: targets[p.target].adSetId, creative: JSON.stringify({ creative_id: creativeIds.get(`${item.id}|${p.group}`) }), status: "PAUSED",
           // Rastreamento (pixel) igual ao do anúncio-modelo, marcado ou não (só quando foi copiado).
           ...(d.trackingSpecs !== null ? { tracking_specs: JSON.stringify(d.trackingSpecs) } : {}),
         };
@@ -159,7 +164,7 @@ export async function runEsteira(deps: PublishDeps, ctx: EsteiraCtx, onItem: (po
         continue;
       }
       created.set(p.position, id);
-      if (p.kind === "criativo") creativeIds.set(item.id, id);
+      if (p.kind === "criativo") creativeIds.set(`${item.id}|${p.group}`, id);
       await onItem(p.position, { status: "criado", metaId: id });
     } catch (err) {
       await onItem(p.position, { status: "falhou", errorCode: null, errorMessage: (err instanceof Error ? err.message : "Erro ao montar este item.").slice(0, 600) });

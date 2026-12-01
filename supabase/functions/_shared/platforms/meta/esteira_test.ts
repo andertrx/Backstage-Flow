@@ -72,7 +72,7 @@ Deno.test("esteira: arquivo ainda não enviado ao Meta não monta", async () => 
   let msg = "";
   try { esteiraCreativeFields(d, d.items[0]); } catch (e) { msg = (e as Error).message; }
   assert(/ainda não foi enviado/.test(msg));
-  await assertRejects(() => runEsteira({ post: () => Promise.reject(new Error("x")), get: () => Promise.resolve({}) }, { externalId: "1", draft: { ...d, target: null }, adSetPlatforms: [] }, async () => {}));
+  await assertRejects(() => runEsteira({ post: () => Promise.reject(new Error("x")), get: () => Promise.resolve({}) }, { externalId: "1", draft: { ...d, target: null }, platformsByTarget: [] }, async () => {}));
 });
 
 Deno.test("esteira: cria criativo → anúncio PAUSADO no conjunto escolhido, relê e para no primeiro erro", async () => {
@@ -89,7 +89,7 @@ Deno.test("esteira: cria criativo → anúncio PAUSADO no conjunto escolhido, re
       return Promise.resolve({ status: 200, body: { id: `M${n}` } });
     },
     get: (id) => Promise.resolve({ id, status: "PAUSED", effective_status: "PAUSED", degrees_of_freedom_spec: { creative_features_spec: { inline_comment: { enroll_status: "OPT_OUT" } } } }),
-  }, { externalId: "act_99", draft: d, adSetPlatforms: [] }, async (p, r) => { results.set(p, r); });
+  }, { externalId: "act_99", draft: d, platformsByTarget: [] }, async (p, r) => { results.set(p, r); });
   assertEquals(outcome, "parcial");
   assertEquals(posts.map((p) => p.path), ["act_99/adcreatives", "act_99/ads", "act_99/adcreatives"]);
   assertEquals(posts[1].fields.adset_id, "555");
@@ -128,7 +128,7 @@ Deno.test("esteira: posicionamentos do vertical escolhidos (só Instagram) e pix
   await runEsteira({
     post: (_p, fields) => { posts.push(fields); return Promise.resolve({ status: 200, body: { id: `M${posts.length}` } }); },
     get: (id) => Promise.resolve({ id, status: "PAUSED" }),
-  }, { externalId: "1", draft: d, adSetPlatforms: [] }, async () => {});
+  }, { externalId: "1", draft: d, platformsByTarget: [] }, async () => {});
   const r1 = JSON.parse(posts[0].asset_feed_spec).asset_customization_rules[0].customization_spec;
   assertEquals(r1, { publisher_platforms: ["instagram"], instagram_positions: ["reels"] });
   assertEquals(JSON.parse(posts[1].tracking_specs), d.trackingSpecs);
@@ -138,6 +138,27 @@ Deno.test("esteira: posicionamentos do vertical escolhidos (só Instagram) e pix
   await runEsteira({
     post: (_p, fields) => { posts.push(fields); return Promise.resolve({ status: 200, body: { id: `N${posts.length}` } }); },
     get: (id) => Promise.resolve({ id, status: "PAUSED" }),
-  }, { externalId: "1", draft: d, adSetPlatforms: [] }, async () => {});
+  }, { externalId: "1", draft: d, platformsByTarget: [] }, async () => {});
   assertEquals(posts[1].tracking_specs, undefined);
+});
+
+Deno.test("esteira em vários conjuntos (01/12): mesmo nome em todos; um criativo por grupo de plataformas", async () => {
+  const d = draft();
+  d.extraTargets = [
+    { adSetId: "556", adSetName: "CJ-04", campaignId: "444", campaignName: "CP-7.6", destinationType: "WHATSAPP" },
+    { adSetId: "557", adSetName: "CJ-05", campaignId: "444", campaignName: "CP-7.6", destinationType: "WHATSAPP" },
+  ];
+  const posts: { path: string; fields: Record<string, string> }[] = [];
+  const results = new Map<number, ItemResult>();
+  const outcome = await runEsteira({
+    post: (path, fields) => { posts.push({ path, fields }); return Promise.resolve({ status: 200, body: { id: `M${posts.length}` } }); },
+    get: (id) => Promise.resolve({ id, status: "PAUSED", effective_status: "PAUSED" }),
+  }, { externalId: "act_99", draft: d, platformsByTarget: [["facebook", "instagram"], ["instagram", "facebook"], ["instagram"]] }, async (p, r) => { results.set(p, r); });
+  assertEquals(outcome, "concluida");
+  // 555 e 556 têm as mesmas plataformas: um criativo serve aos dois; 557 (só Instagram) ganha o seu.
+  assertEquals(posts.map((p) => p.path), ["act_99/adcreatives", "act_99/ads", "act_99/ads", "act_99/adcreatives", "act_99/ads"]);
+  assertEquals(posts.filter((p) => p.path.endsWith("/ads")).map((p) => [p.fields.adset_id, p.fields.name, JSON.parse(p.fields.creative).creative_id]),
+    [["555", "OFERTA-01", "M1"], ["556", "OFERTA-01", "M1"], ["557", "OFERTA-01", "M4"]]);
+  assertEquals(results.size, 5);
+  assert([...results.values()].every((r) => r.status === "criado"));
 });

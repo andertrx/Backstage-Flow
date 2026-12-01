@@ -107,7 +107,14 @@ export function handleCampaignBuilder({ db, url, parse, userId, role, res }) {
       if (esteira) (db.metaBuilder.esteiraPublished ??= []).push(JSON.parse(JSON.stringify(data)));
       const names = esteira ? [] : [{ kind: "campanha", name: data.campaign?.name ?? "" }];
       for (const s of esteira ? [] : (data.adSets ?? [])) names.push({ kind: "conjunto", name: s.name });
-      for (const a of esteira ? (data.items ?? []) : (data.ads ?? [])) { names.push({ kind: "criativo", name: a.name }); names.push({ kind: "anuncio", name: a.name }); }
+      // Esteira em vários conjuntos (01/12): criativo + anúncio em cada conjunto, mesmo nome do anúncio (o servidor real ainda junta criativos por plataformas).
+      const targets = esteira ? [data.target, ...(data.extraTargets ?? [])].filter(Boolean) : [null];
+      for (const a of esteira ? (data.items ?? []) : (data.ads ?? [])) {
+        for (const t of targets) {
+          names.push({ kind: "criativo", name: a.name });
+          names.push({ kind: "anuncio", name: targets.length > 1 && t ? `${a.name} → ${t.adSetName}` : a.name });
+        }
+      }
       const fail = db.metaBuilder.publishFail; // { position, message }
       let stopped = false;
       const items = names.map((n, i) => {

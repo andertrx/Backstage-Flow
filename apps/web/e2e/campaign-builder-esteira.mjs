@@ -16,9 +16,14 @@ db.clients.push({ ...CLIENT });
 db.adAccounts.push({ ...ACCOUNT });
 db.campaigns.push({ id: "c1000000-0000-4000-8000-000000000001", ad_account_id: ACCOUNT.id, client_id: CLIENT.id, platform_id: "meta", external_id: "120250000000001", name: "STG | CP-7.6 | ENG | WHATS | ATACADO", effective_status: "ACTIVE" });
 db.adGroups.push({ id: "g1000000-0000-4000-8000-000000000001", campaign_id: "c1000000-0000-4000-8000-000000000001", ad_account_id: ACCOUNT.id, client_id: CLIENT.id, platform_id: "meta", external_id: "120250174283950625", name: "CJ-03 | SEMELHANTE | NORTE/NORDESTE", effective_status: "ACTIVE" });
+// 01/12: mais dois conjuntos na mesma campanha (um de WhatsApp, um de site) para subir em vários de uma vez.
+db.adGroups.push({ id: "g1000000-0000-4000-8000-000000000002", campaign_id: "c1000000-0000-4000-8000-000000000001", ad_account_id: ACCOUNT.id, client_id: CLIENT.id, platform_id: "meta", external_id: "120250174283950626", name: "CJ-04 | INTERESSES", effective_status: "ACTIVE" });
+db.adGroups.push({ id: "g1000000-0000-4000-8000-000000000003", campaign_id: "c1000000-0000-4000-8000-000000000001", ad_account_id: ACCOUNT.id, client_id: CLIENT.id, platform_id: "meta", external_id: "120250174283950627", name: "CJ-05 | SITE", effective_status: "ACTIVE" });
+(db.metaBuilder.adsets ??= {})["120250174283950627"] = { destinationType: "WEBSITE", advantageAudience: false, placements: "manual" };
 db.ads.push({ id: "e1000000-0000-4000-8000-000000000001", ad_group_id: "g1000000-0000-4000-8000-000000000001", campaign_id: "c1000000-0000-4000-8000-000000000001", ad_account_id: ACCOUNT.id, client_id: CLIENT.id, platform_id: "meta", external_id: "120250174283910625", name: "[AD-10] BLACK | 15/11/2026", effective_status: "ACTIVE" });
 
 await login(page, "/criar/campanhas");
+await page.evaluate(() => localStorage.setItem("bf.esteira.varios", "1")); // liga "outros conjuntos" (escondido até publicar a função)
 await page.getByTestId("cb-subir-criativos").click();
 await page.getByLabel("Nome do rascunho").fill("Criativos Black — semana 2");
 await page.getByLabel("Conta de anúncio (Meta)").selectOption(ACCOUNT.id);
@@ -92,13 +97,27 @@ await page.waitForFunction(() => document.querySelector('[data-testid="es-estado
 check(db.builderDrafts[0].data.items[0].vertical.metaVideoId !== "", "guardou o código do vídeo no rascunho");
 await page.screenshot({ path: `${SHOTS}/35-13-esteira.png`, fullPage: true });
 
+// Subir também em outros conjuntos (01/12): o de site é recusado; o de WhatsApp entra; mesmo nome em todos.
+const outros = page.getByTestId("es-outros-conjuntos");
+await outros.getByLabel("CJ-05 | SITE").click();
+await page.getByText("diferente do conjunto principal", { exact: false }).first().waitFor();
+check(!(await outros.getByLabel("CJ-05 | SITE").isChecked()), "conjunto com outro destino (site) não entra");
+await outros.getByLabel("CJ-04 | INTERESSES").click(); // marca depois de ler o conjunto no Meta
+await page.getByTestId("es-outros-resumo").waitFor();
+check((await page.getByTestId("es-outros-resumo").innerText()).includes("2 conjuntos · 6 anúncio(s)"), "resumo: 2 conjuntos, 6 anúncios");
+await outros.screenshot({ path: `${SHOTS}/35-20-varios-conjuntos.png` });
+await page.waitForFunction(() => document.querySelector('[data-testid="es-estado"]')?.textContent === "Salvo", null, { timeout: 8000 });
+check(db.builderDrafts[0].data.extraTargets?.map((t) => t.adSetId).join() === "120250174283950626", "rascunho guarda o conjunto extra");
+
 await page.getByTestId("es-subir").click();
-check((await page.getByTestId("confirm-dialog").innerText()).includes("PAUSADO"), "confirmação diz que sai pausado e o conjunto não muda");
+const confirmText = await page.getByTestId("confirm-dialog").innerText();
+check(confirmText.includes("PAUSADO") && confirmText.includes("6 anúncio(s)") && confirmText.includes("mesmo nome em todos"), "confirmação diz quantos anúncios, em quais conjuntos e que o nome é o mesmo");
 await page.getByTestId("confirm-ok").click();
 await page.getByTestId("es-publicacao-status").waitFor({ timeout: 8000 });
 check((await page.getByTestId("es-publicacao-status").textContent()) === "Criativos criados (pausados)", "subiu tudo pausado");
-check((await page.getByTestId("es-publicacao").locator('[data-status="criado"]').count()) === 6, "3 criativos + 3 anúncios criados");
-check((await page.getByTestId("es-publicacao").getByTestId("cb-automacoes-ok").count()) === 3, "leitura de volta: nenhuma melhoria ligada nos 3 criativos");
+check((await page.getByTestId("es-publicacao").locator('[data-status="criado"]').count()) === 12, "3 criativos × 2 conjuntos: 6 criativos + 6 anúncios criados");
+check((await page.getByTestId("es-publicacao").getByTestId("cb-automacoes-ok").count()) === 6, "leitura de volta: nenhuma melhoria ligada nos criativos");
+check(await page.getByTestId("es-publicacao").getByText("Anúncio: OFERTA-01 → CJ-04 | INTERESSES").isVisible(), "lista mostra o anúncio em cada conjunto");
 check(db.metaBuilder.esteiraPublished?.[0]?.target?.adSetId === "120250174283950625", "subiu no conjunto escolhido");
 
 // A lista de rascunhos abre o editor certo

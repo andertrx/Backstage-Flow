@@ -14,6 +14,10 @@ import type { CheckItem } from "./checklist.ts";
 export const ESTEIRA_SCHEMA = 1;
 export const ESTEIRA_MAX_ITEMS = 20;
 export const ESTEIRA_MAX_TEXTS = 5;
+/** Conjuntos de uma vez (o escolhido + os extras), 01/12/2026. */
+export const ESTEIRA_MAX_TARGETS = 10;
+/** Anúncios por envio (criativos × conjuntos): mantém o envio dentro do tempo do servidor. */
+export const ESTEIRA_MAX_ADS = 40;
 
 /** Arquivo do Drive usado num criativo. Depois de "preparado", guarda o código que o Meta deu (vídeo ou imagem) nesta conta. */
 export interface EsteiraMedia {
@@ -54,6 +58,11 @@ export interface EsteiraDraft {
   kind: "esteira";
   schema: number;
   target: EsteiraTarget | null;
+  /**
+   * Outros conjuntos que recebem os MESMOS anúncios, com o MESMO nome (01/12/2026, pedido do Ander).
+   * Precisam ter o mesmo destino do conjunto principal (site, WhatsApp...). O principal não entra aqui.
+   */
+  extraTargets: EsteiraTarget[];
   pageId: string;
   instagramId: string;
   /** Só para conjuntos que levam ao site. */
@@ -132,7 +141,7 @@ const newId = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUI
 
 export function newEsteira(): EsteiraDraft {
   return {
-    kind: "esteira", schema: ESTEIRA_SCHEMA, target: null, pageId: "", instagramId: "", link: "", cta: "",
+    kind: "esteira", schema: ESTEIRA_SCHEMA, target: null, extraTargets: [], pageId: "", instagramId: "", link: "", cta: "",
     defaults: { bodies: ["", "", ""], titles: ["", "", ""], description: "" }, control: { ...DEFAULT_CONTROL },
     verticalPlacements: { ...DEFAULT_VERTICAL }, trackingSpecs: null, copiedFrom: null, items: [],
   };
@@ -167,9 +176,15 @@ export function normalizeEsteira(raw: unknown): EsteiraDraft {
   if (!isEsteira(raw)) return base;
   const r = raw as Record<string, unknown>;
   const t = (r.target ?? null) as Record<string, unknown> | null;
-  const target: EsteiraTarget | null = t && digits(t.adSetId)
-    ? { adSetId: digits(t.adSetId), adSetName: str(t.adSetName, 300), campaignId: digits(t.campaignId), campaignName: str(t.campaignName, 300), destinationType: str(t.destinationType, 40).replace(/[^A-Z_]/g, "") }
+  const toTarget = (x: Record<string, unknown> | null): EsteiraTarget | null => x && digits(x.adSetId)
+    ? { adSetId: digits(x.adSetId), adSetName: str(x.adSetName, 300), campaignId: digits(x.campaignId), campaignName: str(x.campaignName, 300), destinationType: str(x.destinationType, 40).replace(/[^A-Z_]/g, "") }
     : null;
+  const target = toTarget(t);
+  const seenTargets = new Set(target ? [target.adSetId] : []);
+  const extraTargets = (Array.isArray(r.extraTargets) ? r.extraTargets : [])
+    .map((x) => toTarget(x && typeof x === "object" ? (x as Record<string, unknown>) : null))
+    .filter((x): x is EsteiraTarget => !!x && !seenTargets.has(x.adSetId) && !!seenTargets.add(x.adSetId))
+    .slice(0, ESTEIRA_MAX_TARGETS - 1);
   const df = (r.defaults ?? {}) as Record<string, unknown>;
   const ctas = AD_CTAS.map((x) => x.id) as AdCta[];
   const items = (Array.isArray(r.items) ? r.items : []).slice(0, ESTEIRA_MAX_ITEMS).map((x): EsteiraItem => {
@@ -180,7 +195,7 @@ export function normalizeEsteira(raw: unknown): EsteiraDraft {
     };
   });
   return {
-    kind: "esteira", schema: ESTEIRA_SCHEMA, target, pageId: digits(r.pageId, 40), instagramId: digits(r.instagramId, 40), link: str(r.link, 2000),
+    kind: "esteira", schema: ESTEIRA_SCHEMA, target, extraTargets: target ? extraTargets : [], pageId: digits(r.pageId, 40), instagramId: digits(r.instagramId, 40), link: str(r.link, 2000),
     cta: ctas.includes(r.cta as AdCta) ? (r.cta as AdCta) : "",
     defaults: { bodies: texts(df.bodies, 2000), titles: texts(df.titles, 255), description: str(df.description, 400) },
     control: normalizeControl(r.control),
@@ -295,6 +310,12 @@ export function checkEsteira(d: EsteiraDraft): CheckItem[] {
   if (!d.target) err("conjunto", "Escolha o conjunto que vai receber os criativos.");
   const dest = d.target?.destinationType ?? "";
   if (d.target && !esteiraSupported(dest)) err("conjunto", `Este conjunto leva para "${dest}". A esteira sobe criativos para conjuntos de site, WhatsApp, Messenger ou Direct. Para os outros, use o Gerenciador.`);
+  for (const x of d.extraTargets) {
+    if (x.destinationType !== dest) err("conjunto", `O conjunto "${x.adSetName}" leva para outro destino. Todos os conjuntos escolhidos precisam ter o mesmo destino do principal.`);
+  }
+  if (d.extraTargets.length + 1 > ESTEIRA_MAX_TARGETS) err("conjunto", `Escolha até ${ESTEIRA_MAX_TARGETS} conjuntos por vez.`);
+  const totalAds = d.items.length * esteiraTargets(d).length;
+  if (d.extraTargets.length && totalAds > ESTEIRA_MAX_ADS) err("conjunto", `Seriam ${totalAds} anúncios de uma vez (criativos × conjuntos). Suba até ${ESTEIRA_MAX_ADS} por vez.`);
   if (!d.pageId) err("campanha", "Escolha a página do Facebook que publica os anúncios.");
   if (!d.instagramId) warn("campanha", "Sem Instagram, os anúncios saem só com a página do Facebook.");
   if (d.target && esteiraToWebsite(dest)) {
@@ -338,12 +359,47 @@ export function esteiraPublishBlockers(d: EsteiraDraft): CheckItem[] {
   return out;
 }
 
-/** Ordem de criação: para cada criativo, o criativo e o anúncio. */
-export function esteiraPlan(d: EsteiraDraft): { kind: "criativo" | "anuncio"; localId: string; name: string; position: number }[] {
-  return d.items.flatMap((i, k) => [
-    { kind: "criativo" as const, localId: i.id, name: i.name, position: k * 2 },
-    { kind: "anuncio" as const, localId: i.id, name: i.name, position: k * 2 + 1 },
-  ]);
+/** Conjunto principal + os extras, nessa ordem. */
+export const esteiraTargets = (d: EsteiraDraft): EsteiraTarget[] => (d.target ? [d.target, ...d.extraTargets] : []);
+
+/**
+ * Agrupa os conjuntos que têm as mesmas plataformas (lidas do Meta): o mesmo criativo serve para todos do grupo.
+ * Devolve, para cada conjunto, o número do grupo (0, 1, 2...).
+ */
+export function platformGroups(platformsByTarget: string[][]): number[] {
+  const keys: string[] = [];
+  return platformsByTarget.map((p) => {
+    const k = [...new Set(p)].sort().join(",");
+    const at = keys.indexOf(k);
+    if (at >= 0) return at;
+    keys.push(k);
+    return keys.length - 1;
+  });
+}
+
+export interface EsteiraStep { kind: "criativo" | "anuncio"; localId: string; name: string; position: number; target: number; group: number }
+
+/**
+ * Ordem de criação: para cada criativo, o criativo (um por grupo de plataformas) e o anúncio em cada conjunto.
+ * Sem `groups`, cada conjunto é um grupo próprio. Com um conjunto só, fica criativo, anúncio, criativo, anúncio...
+ */
+export function esteiraPlan(d: EsteiraDraft, groups?: number[]): EsteiraStep[] {
+  const targets = esteiraTargets(d);
+  const n = Math.max(targets.length, 1);
+  const g = Array.from({ length: n }, (_, t) => groups?.[t] ?? t);
+  const groupIds = [...new Set(g)];
+  const several = targets.length > 1;
+  const steps: Omit<EsteiraStep, "position">[] = [];
+  for (const i of d.items) {
+    for (const group of groupIds) {
+      const first = g.indexOf(group);
+      steps.push({ kind: "criativo", localId: i.id, name: groupIds.length > 1 ? `${i.name} (para ${targets[first]?.adSetName ?? "conjunto"})` : i.name, target: first, group });
+      g.forEach((gg, t) => {
+        if (gg === group) steps.push({ kind: "anuncio", localId: i.id, name: several ? `${i.name} → ${targets[t]?.adSetName ?? "conjunto"}` : i.name, target: t, group });
+      });
+    }
+  }
+  return steps.map((x, position) => ({ ...x, position }));
 }
 
 /**

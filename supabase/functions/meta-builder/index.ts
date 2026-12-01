@@ -19,9 +19,9 @@ import { parseServiceAccount, SheetsError } from "../_shared/google/sheets.ts";
 import { graphGet, graphPostRaw } from "../_shared/platforms/meta/client.ts";
 import { buildPlan, type ItemResult, runPublish } from "../_shared/platforms/meta/publish.ts";
 import { normalizeDraft } from "../../../packages/shared/src/campaign-builder/model.ts";
-import { esteiraPlan, esteiraPublishBlockers, isEsteira, normalizeEsteira, normalizeTracking } from "../../../packages/shared/src/campaign-builder/esteira.ts";
+import { esteiraPlan, esteiraPublishBlockers, esteiraTargets, esteiraToWebsite, platformGroups, isEsteira, normalizeEsteira, normalizeTracking } from "../../../packages/shared/src/campaign-builder/esteira.ts";
 import { adSetCheck } from "../../../packages/shared/src/campaign-builder/automations.ts";
-import { runEsteira, templateFromCreative } from "../_shared/platforms/meta/esteira.ts";
+import { FALLBACK_PLATFORMS, runEsteira, templateFromCreative } from "../_shared/platforms/meta/esteira.ts";
 import { draftFromMeta } from "../../../packages/shared/src/campaign-builder/templates.ts";
 import { publishBlockers } from "../../../packages/shared/src/campaign-builder/publish.ts";
 
@@ -244,10 +244,23 @@ async function publishEsteira(req: Request, caller: { id: string }, input: { dra
   }
   const account = await loadAccount(req, row.ad_account_id!);
   await guardRepeat(db, input.draftId);
-  const plan = esteiraPlan(d);
+  // Lê TODOS os conjuntos no Meta antes de registrar qualquer coisa: confere que são desta conta e têm o mesmo destino.
+  const targets = esteiraTargets(d);
+  const token = await tokenFor(account.connection_id!);
+  const platformsByTarget: string[][] = [];
+  for (const t of targets) {
+    const adSet = await readAdSet(token, account, t.adSetId);
+    const destination = String(adSet.destination_type ?? "");
+    if (destination !== (targets[0].destinationType ?? "") && !(esteiraToWebsite(destination) && esteiraToWebsite(targets[0].destinationType))) {
+      throw new AppError(400, "INVALID_STATE", `O conjunto "${adSet.name ?? t.adSetName}" leva para outro destino no Meta. Tire ele da lista e tente de novo. Nada foi criado.`);
+    }
+    platformsByTarget.push(Array.isArray(adSet.targeting?.publisher_platforms) ? (adSet.targeting!.publisher_platforms as unknown[]).filter((x): x is string => typeof x === "string") : []);
+  }
+  const plan = esteiraPlan(d, platformGroups(platformsByTarget.map((p) => (p.length ? p : FALLBACK_PLATFORMS))));
+  const ads = plan.filter((p) => p.kind === "anuncio").length;
   const { data: op, error: opError } = await db.from("publish_operations").insert({
     draft_id: input.draftId, client_id: row.client_id, ad_account_id: account.id, operation_key: input.operationKey, status: "processando",
-    summary: { campanhas: 0, conjuntos: 0, anuncios: d.items.length, conjunto_existente: d.target?.adSetId }, created_by: caller.id,
+    summary: { campanhas: 0, conjuntos: 0, anuncios: ads, conjunto_existente: d.target?.adSetId, conjuntos_existentes: targets.map((t) => t.adSetId) }, created_by: caller.id,
   }).select("id").single();
   if (opError || !op) throw new AppError(500, "DB_ERROR", "Não conseguimos registrar a publicação. Nada foi criado no Meta.", opError);
   const operationId = op.id as string;
@@ -259,12 +272,9 @@ async function publishEsteira(req: Request, caller: { id: string }, input: { dra
   let outcome: "concluida" | "parcial" | "falhou" = "falhou";
   let errorMessage: string | null = null;
   try {
-    const token = await tokenFor(account.connection_id!);
-    const adSet = await readAdSet(token, account, d.target!.adSetId);
-    const platforms = Array.isArray(adSet.targeting?.publisher_platforms) ? (adSet.targeting!.publisher_platforms as unknown[]).filter((x): x is string => typeof x === "string") : [];
     outcome = await runEsteira(
       { post: (path, fields) => graphPostRaw(path, fields, token), get: (path, params) => graphGet<Record<string, unknown>>(path, params, token) },
-      { externalId: account.external_id, draft: d, adSetPlatforms: platforms },
+      { externalId: account.external_id, draft: d, platformsByTarget },
       async (position, r: ItemResult) => {
         await db.from("publish_items").update({
           status: r.status, meta_id: r.metaId ?? null, confirmed: r.confirmed ?? false, effective_status: r.effectiveStatus ?? null,
@@ -281,7 +291,7 @@ async function publishEsteira(req: Request, caller: { id: string }, input: { dra
   await db.from("publish_operations").update({ status: outcome, error_message: errorMessage, finished_at: new Date().toISOString() }).eq("id", operationId);
   await db.from("audit_logs").insert({
     actor_id: caller.id, action: "builder.esteira", target_type: "builder_draft", target_id: input.draftId,
-    details: { operation: operationId, status: outcome, anuncios: d.items.length, conjunto: d.target?.adSetId },
+    details: { operation: operationId, status: outcome, anuncios: ads, conjunto: d.target?.adSetId, conjuntos: targets.map((t) => t.adSetId) },
   });
   return { ...(await operationView(db, operationId)), repeated: false };
 }
