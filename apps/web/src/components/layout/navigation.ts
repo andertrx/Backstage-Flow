@@ -1,6 +1,7 @@
 import { can, opsCan, type OpsPermission, type Permission, PLATFORMS, type Role } from "@backstage/shared";
 import {
   Activity,
+  Images,
   Bell,
   Building2,
   CalendarDays,
@@ -59,6 +60,9 @@ export function settingsTabsFor(role: Role | null | undefined, opsPermissions?: 
   return tabs;
 }
 
+/** Etapa 55.2: troque para true depois de publicar a função meta-builder com a ação "active_creatives". */
+export const CRIATIVOS_ATIVOS_NO_MENU = false;
+
 /** Menu lateral, na ordem pedida na Etapa 21. */
 export const NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", path: "/", icon: LayoutDashboard, group: "Visão geral", hiddenFor: ["equipe", "vendedor"] },
@@ -79,6 +83,8 @@ export const NAV_ITEMS: NavItem[] = [
   // Uma tela por plataforma do catálogo (Meta Ads, Google Ads...), na ordem do catálogo.
   ...PLATFORMS.map((p): NavItem => ({ label: p.name, path: p.path, icon: platformLook(p.id).icon, group: "Anúncios", permission: "internal.view" })),
   { label: "Campanhas", path: "/campanhas", icon: Target, group: "Anúncios", permission: "internal.view" },
+  // 01/12/2026 (aprovado pelo Ander): anúncios ativos com o link do Instagram (Etapa 55.2). Entra no menu quando a função meta-builder com a ação nova estiver publicada.
+  ...(CRIATIVOS_ATIVOS_NO_MENU ? [{ label: "Criativos ativos", path: "/criativos-ativos", icon: Images, group: "Anúncios", permission: "ads.builder" } as NavItem] : []),
   // 21/11/2026 (aprovado pelo Ander): "Criar campanhas" (rascunhos, Fase 35.2) e "Criador de Anúncios" (Etapa 42) viraram um item só, com duas abas. 30/11/2026: o Criador de Anúncios saiu; ficou só "Criar campanhas".
   { label: "Criar", path: "/criar", icon: FilePlus2, group: "Anúncios", permission: "ads.builder" },
   { label: "Relatórios", path: "/relatorios", icon: FileBarChart, group: "Análise", permission: "reports.generate" },

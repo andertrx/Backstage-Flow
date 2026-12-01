@@ -1,0 +1,51 @@
+/**
+ * Etapa 55.2 — Criativos ativos com o link do Instagram. Supabase SIMULADO; o servidor real é testado no Deno.
+ */
+import { BASE, check, launch, login, mockSupabase, SHOTS } from "./support.mjs";
+
+const CLIENT = { id: "55555555-5555-4555-8555-555555555556", name: "Vonks", company: null, cnpj: null, owner_name: null, phone: null, email: null,
+  notes: null, status: "ativo", timezone: "America/Sao_Paulo", is_demo: false, created_at: "2026-09-24T12:00:00Z", updated_at: "", created_by: null, excluded_at: null };
+const ACCOUNT = { id: "a0000000-0000-4000-8000-000000000055", platform_id: "meta", external_id: "1238140437148137", client_id: CLIENT.id, connection_id: "c-meta", name: "CA - Vonks",
+  currency: "BRL", timezone: "America/Sao_Paulo", status: "ativa", raw_status: "account_status=1", status_reason: null, business_name: "BM - Vonks", is_prepay: null,
+  manager_customer_id: null, is_test_account: null, linked_at: "2026-09-25T00:00:00Z", details_updated_at: "2026-09-25T00:00:00Z", unlinked_at: null, assets: [] };
+
+const { browser, page, errors } = await launch();
+const db = await mockSupabase(page, { role: "admin" });
+db.clients.push({ ...CLIENT });
+db.adAccounts.push({ ...ACCOUNT });
+db.campaigns.push({ id: "c5500000-0000-4000-8000-000000000001", ad_account_id: ACCOUNT.id, client_id: CLIENT.id, platform_id: "meta", external_id: "120250000000075", name: "STG | CP-7.5 | FORM | SITE | 02/09/2026", effective_status: "ACTIVE" });
+await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+await login(page, "/criativos-ativos");
+await page.getByRole("heading", { name: "Criativos ativos", level: 1 }).waitFor();
+check(await page.getByText("Escolha a conta para ver os criativos ativos.").isVisible(), "pede a conta antes de buscar");
+await page.getByLabel("Conta de anúncio (Meta)").selectOption(ACCOUNT.id);
+await page.getByTestId("ca-resumo").waitFor();
+check((await page.getByTestId("ca-resumo").innerText()).includes("5 anúncio(s) ativo(s) · 3 post(s) no Instagram"), "resumo: anúncios ativos e posts");
+check(db.metaBuilder.activeCalls.at(-1).campaignId === null, "sem campanha escolhida: a conta toda");
+const links = await page.getByTestId("ca-link").allInnerTexts();
+check(links.length === 2 && links.every((l) => l.includes("instagram.com/p/")) && !links.some((l) => l.includes("facebook")), "só links do Instagram (nunca do Facebook)");
+check(await page.getByText("2 anúncios usam o mesmo post").isVisible(), "anúncios com o mesmo post aparecem juntos");
+check(await page.getByText("O Meta não devolveu o link deste post.").isVisible(), "post sem link é avisado, sem inventar");
+check((await page.getByTestId("ca-sem-post").innerText()).includes("[AD-05] só Facebook"), "anúncio sem post no Instagram fica em lista separada");
+await page.getByTestId("ca-copiar").click();
+const copied = await page.evaluate(() => navigator.clipboard.readText());
+check(copied === "[AD-11]  BLACK | 15/11/2026: https://www.instagram.com/p/DfyG32cAJv1/\n[AD-9.1] 15/10/2026 (+1 anúncio): https://www.instagram.com/p/DgYHFx9AOjB/", `copia os links prontos para o WhatsApp (${JSON.stringify(copied)})`);
+await page.screenshot({ path: `${SHOTS}/55-2-criativos-ativos.png`, fullPage: true });
+await page.getByLabel("Campanha", { exact: true }).selectOption("120250000000075");
+await page.waitForFunction(() => document.querySelector('[data-testid="ca-resumo"]'));
+await page.waitForTimeout(400);
+check(db.metaBuilder.activeCalls.at(-1).campaignId === "120250000000075", "escolher a campanha busca só nela");
+check(errors.length === 0, `sem erros no console (${errors.join(" | ")})`);
+await browser.close();
+
+{
+  const { browser: b2, page: p2 } = await launch();
+  await mockSupabase(p2, { role: "visualizador" });
+  await login(p2, "/");
+  await p2.getByRole("navigation", { name: "Menu principal" }).first().waitFor();
+  await p2.goto(`${BASE}/criativos-ativos`);
+  await p2.waitForTimeout(800);
+  check(new URL(p2.url()).pathname === "/", "visualizador não entra em Criativos ativos");
+  await b2.close();
+}
+console.log("criativos-ativos: ok");

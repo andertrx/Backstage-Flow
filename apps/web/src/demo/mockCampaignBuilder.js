@@ -45,6 +45,21 @@ export function handleCampaignBuilder({ db, url, parse, userId, role, res }) {
           { id: "vidSozinho123456", name: "OFERTA-02.mp4", mimeType: "video/mp4", size: 9000000, width: 1080, height: 1350 },
         ] } });
     }
+    if (b.action === "active_creatives") {
+      // 55.2: o servidor real lê os anúncios ativos e o link do post no Instagram (testado no Deno); aqui um resultado fixo do mesmo formato.
+      if (db.metaBuilder.activeCreativesFail) return res(400, { error: { code: "PLATFORM_BAD_REQUEST", message: db.metaBuilder.activeCreativesFail } });
+      (db.metaBuilder.activeCalls ??= []).push({ campaignId: b.campaignId });
+      const ad = (id, name, conj) => ({ id, name, adSetName: conj, campaignName: "STG | CP-7.5 | FORM | SITE | 02/09/2026" });
+      return res(200, { data: {
+        posts: [
+          { mediaId: "18115784993169697", permalink: "https://www.instagram.com/p/DfyG32cAJv1/", thumbnail: "", ads: [ad("120250006347640625", "[AD-11]  BLACK | 15/11/2026", "CJ-01 | ATACADO")] },
+          { mediaId: "17901678909612800", permalink: "https://www.instagram.com/p/DgYHFx9AOjB/", thumbnail: "", ads: [ad("120249814098820625", "[AD-9.1] 15/10/2026", "CJ-02"), ad("120249814098740625", "[AD-9.1] 15/10/2026", "CJ-03")] },
+          { mediaId: "17000000000000001", permalink: null, thumbnail: "", ads: [ad("120250000000000099", "[AD-20] sem link", "CJ-01 | ATACADO")] },
+        ],
+        withoutPost: [{ ...ad("120250000000000098", "[AD-05] só Facebook", "CJ-01 | ATACADO"), thumbnail: "" }],
+        totalAds: 5, truncated: false,
+      } });
+    }
     if (b.action === "adset_info") {
       const a = (db.metaBuilder.adsets ?? {})[b.adSetId] ?? { destinationType: "WHATSAPP", advantageAudience: true, placements: "automatic" };
       const g = (db.adGroups ?? []).find((x) => x.external_id === b.adSetId);

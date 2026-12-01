@@ -563,3 +563,19 @@ export interface VideoUploadStep {
 export function videoUploadStep(draftId: string, fileId: string) {
   return callBuilder<VideoUploadStep>({ action: "video_upload_step", draftId, fileId });
 }
+
+// ---------------------------------------------------------------- 55.2: criativos ativos com o link do Instagram
+export interface ActiveAd { id: string; name: string; adSetName: string; campaignName: string }
+export interface ActivePost { mediaId: string; permalink: string | null; thumbnail: string; ads: ActiveAd[] }
+export interface ActiveCreatives { posts: ActivePost[]; withoutPost: (ActiveAd & { thumbnail: string })[]; totalAds: number; truncated: boolean }
+
+/** Anúncios ATIVOS da conta (ou de uma campanha) com o link do post no Instagram. Lido no Meta na hora (nada é gravado). */
+export function useActiveCreatives(adAccountId: string | null, campaignId: string | null) {
+  return useQuery({
+    queryKey: [...KEY, "criativos-ativos", adAccountId, campaignId],
+    enabled: !!adAccountId,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: () => callBuilder<ActiveCreatives>({ action: "active_creatives", adAccountId, campaignId }),
+  });
+}
