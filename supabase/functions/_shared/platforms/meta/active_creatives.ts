@@ -17,7 +17,30 @@ export interface MetaAdRow {
   account_id?: string;
   adset?: { id?: string; name?: string };
   campaign?: { id?: string; name?: string };
-  creative?: { id?: string; thumbnail_url?: string; effective_instagram_media_id?: string };
+  creative?: {
+    id?: string; thumbnail_url?: string; effective_instagram_media_id?: string; video_id?: string; image_hash?: string;
+    object_story_spec?: Record<string, unknown>; asset_feed_spec?: Record<string, unknown>;
+  };
+}
+
+/**
+ * 55.4 (01/12/2026): "impressão digital" do criativo = os arquivos que ele usa (códigos dos vídeos no Meta; sem vídeo,
+ * os códigos das imagens). O mesmo vídeo subido em vários conjuntos tem o mesmo código, mesmo com posts diferentes.
+ * Vazio quando o Meta não devolve nada (aí a tela junta pelo nome).
+ */
+export function assetKey(c: MetaAdRow["creative"]): string {
+  if (!c) return "";
+  const ids = (v: unknown) => (typeof v === "string" && /^[A-Za-z0-9]{5,64}$/.test(v) ? [v] : []);
+  const arr = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === "object") : []);
+  const oss = (c.object_story_spec ?? {}) as Record<string, unknown>;
+  const afs = (c.asset_feed_spec ?? {}) as Record<string, unknown>;
+  const vd = (oss.video_data ?? {}) as Record<string, unknown>;
+  const ld = (oss.link_data ?? {}) as Record<string, unknown>;
+  const pd = (oss.photo_data ?? {}) as Record<string, unknown>;
+  const videos = [...ids(c.video_id), ...ids(vd.video_id), ...arr(afs.videos).flatMap((x) => ids(x.video_id)), ...arr(ld.child_attachments).flatMap((x) => ids(x.video_id))];
+  if (videos.length) return `v:${[...new Set(videos)].sort().join(",")}`;
+  const images = [...ids(c.image_hash), ...ids(ld.image_hash), ...ids(pd.image_hash), ...arr(afs.images).flatMap((x) => ids(x.hash)), ...arr(ld.child_attachments).flatMap((x) => ids(x.image_hash))];
+  return images.length ? `i:${[...new Set(images)].sort().join(",")}` : "";
 }
 
 export interface ActiveAd { id: string; name: string; adSetName: string; campaignName: string }
@@ -25,6 +48,8 @@ export interface ActivePost {
   mediaId: string;
   /** Link do post no Instagram; null quando o Meta não devolveu. */
   permalink: string | null;
+  /** Arquivos do criativo (ver assetKey); vazio se o Meta não devolveu. */
+  assetKey: string;
   thumbnail: string;
   ads: ActiveAd[];
 }
@@ -53,7 +78,7 @@ export function groupActiveCreatives(ads: MetaAdRow[], links: Map<string, { perm
     const thumb = httpsOrEmpty(a.creative?.thumbnail_url);
     if (!/^\d{5,40}$/.test(media)) { withoutPost.push({ ...ad, thumbnail: thumb }); continue; }
     const got = links.get(media);
-    const p = posts.get(media) ?? { mediaId: media, permalink: got?.permalink ?? null, thumbnail: got?.thumbnail || thumb, ads: [] };
+    const p = posts.get(media) ?? { mediaId: media, permalink: got?.permalink ?? null, assetKey: assetKey(a.creative), thumbnail: got?.thumbnail || thumb, ads: [] };
     p.ads.push(ad);
     posts.set(media, p);
   }
@@ -72,7 +97,7 @@ export interface ActiveDeps {
 export async function fetchActiveCreatives(deps: ActiveDeps, accountExternalId: string, campaignId: string | null): Promise<ActiveCreativesResult> {
   const path = campaignId ? `${campaignId}/ads` : `act_${accountExternalId.replace(/^act_/, "")}/ads`;
   const all = await deps.getAll(path, {
-    fields: "id,name,account_id,adset{id,name},campaign{id,name},creative{id,thumbnail_url,effective_instagram_media_id}",
+    fields: "id,name,account_id,adset{id,name},campaign{id,name},creative{id,thumbnail_url,effective_instagram_media_id,video_id,image_hash,object_story_spec,asset_feed_spec}",
     effective_status: JSON.stringify(["ACTIVE"]),
     limit: "100",
   });

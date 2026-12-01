@@ -566,7 +566,8 @@ export function videoUploadStep(draftId: string, fileId: string) {
 
 // ---------------------------------------------------------------- 55.2: criativos ativos com o link do Instagram
 export interface ActiveAd { id: string; name: string; adSetName: string; campaignName: string }
-export interface ActivePost { mediaId: string; permalink: string | null; thumbnail: string; ads: ActiveAd[] }
+/** assetKey (55.4): os arquivos do criativo ("v:..." vídeos, "i:..." imagens); vazio se o Meta não devolveu. */
+export interface ActivePost { mediaId: string; permalink: string | null; assetKey?: string; thumbnail: string; ads: ActiveAd[] }
 export interface ActiveCreatives { posts: ActivePost[]; withoutPost: (ActiveAd & { thumbnail: string })[]; totalAds: number; truncated: boolean }
 
 /** Anúncios ATIVOS da conta (ou de uma campanha) com o link do post no Instagram. Lido no Meta na hora (nada é gravado). */

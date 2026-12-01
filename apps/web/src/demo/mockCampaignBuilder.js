@@ -52,12 +52,13 @@ export function handleCampaignBuilder({ db, url, parse, userId, role, res }) {
       const ad = (id, name, conj) => ({ id, name, adSetName: conj, campaignName: "STG | CP-7.5 | FORM | SITE | 02/09/2026" });
       return res(200, { data: {
         posts: [
-          { mediaId: "18115784993169697", permalink: "https://www.instagram.com/p/DfyG32cAJv1/", thumbnail: "", ads: [ad("120250006347640625", "[AD-11]  BLACK | 15/11/2026", "CJ-01 | ATACADO")] },
-          { mediaId: "17901678909612800", permalink: "https://www.instagram.com/p/DgYHFx9AOjB/", thumbnail: "", ads: [ad("120249814098820625", "[AD-9.1] 15/10/2026", "CJ-02"), ad("120249814098740625", "[AD-9.1] 15/10/2026", "CJ-03")] },
-          { mediaId: "17000000000000001", permalink: null, thumbnail: "", ads: [ad("120250000000000099", "[AD-20] sem link", "CJ-01 | ATACADO")] },
+          { mediaId: "18115784993169697", permalink: "https://www.instagram.com/p/DfyG32cAJv1/", assetKey: "v:1472378851711352", thumbnail: "", ads: [ad("120250006347640625", "[AD-11]  BLACK | 15/11/2026", "CJ-01 | ATACADO")] },
+          { mediaId: "18347957806254513", permalink: "https://www.instagram.com/p/DfyH5hnAjan/", assetKey: "v:1472378851711352", thumbnail: "", ads: [ad("120250006948130625", "[AD-11]  BLACK | 15/11/2026", "CJ-03")] },
+          { mediaId: "17901678909612800", permalink: "https://www.instagram.com/p/DgYHFx9AOjB/", assetKey: "v:900000000000002", thumbnail: "", ads: [ad("120249814098820625", "[AD-9.1] 15/10/2026", "CJ-02"), ad("120249814098740625", "[AD-9.1] 15/10/2026", "CJ-03")] },
+          { mediaId: "17000000000000001", permalink: null, assetKey: "v:900000000000003", thumbnail: "", ads: [ad("120250000000000099", "[AD-20] sem link", "CJ-01 | ATACADO")] },
         ],
         withoutPost: [{ ...ad("120250000000000098", "[AD-05] só Facebook", "CJ-01 | ATACADO"), thumbnail: "" }],
-        totalAds: 5, truncated: false,
+        totalAds: 6, truncated: false,
       } });
     }
     if (b.action === "adset_info") {

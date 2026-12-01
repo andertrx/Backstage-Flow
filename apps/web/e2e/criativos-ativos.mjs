@@ -24,7 +24,8 @@ await page.getByRole("heading", { name: "Criativos ativos", level: 1 }).waitFor(
 check(await page.getByText("Escolha a conta para ver os criativos ativos.").isVisible(), "pede a conta antes de buscar");
 await page.getByLabel("Conta de anúncio (Meta)").selectOption(ACCOUNT.id);
 await page.getByTestId("ca-resumo").waitFor();
-check((await page.getByTestId("ca-resumo").innerText()).includes("5 anúncio(s) ativo(s) · 3 post(s) no Instagram"), "resumo: anúncios ativos e posts");
+check((await page.getByTestId("ca-resumo").innerText()).includes("6 anúncio(s) ativo(s) · 3 criativo(s) diferente(s)"), "resumo: anúncios ativos e criativos (um de cada)");
+check((await page.getByTestId("ca-post").filter({ hasText: "[AD-11]" }).innerText()).includes("Mesmo criativo em mais 1 anúncio(s)"), "um de cada: o [AD-11] do CJ-03 (mesmo vídeo, outro post) fica junto, com um link só");
 check(db.metaBuilder.activeCalls.at(-1).campaignId === null, "sem campanha escolhida: a conta toda");
 const links = await page.getByTestId("ca-link").allInnerTexts();
 check(links.length === 2 && links.every((l) => l.includes("instagram.com/p/")) && !links.some((l) => l.includes("facebook")), "só links do Instagram (nunca do Facebook)");
@@ -33,7 +34,10 @@ check(await page.getByText("O Meta não devolveu o link deste post.").isVisible(
 check((await page.getByTestId("ca-sem-post").innerText()).includes("[AD-05] só Facebook"), "anúncio sem post no Instagram fica em lista separada");
 await page.getByTestId("ca-copiar").click();
 const copied = await page.evaluate(() => navigator.clipboard.readText());
-check(copied === "[AD-11]  BLACK | 15/11/2026: https://www.instagram.com/p/DfyG32cAJv1/\n[AD-9.1] 15/10/2026 (+1 anúncio): https://www.instagram.com/p/DgYHFx9AOjB/", `copia os links prontos para o WhatsApp (${JSON.stringify(copied)})`);
+check(copied === "[AD-9.1] 15/10/2026 (+1 anúncio): https://www.instagram.com/p/DgYHFx9AOjB/\n[AD-11]  BLACK | 15/11/2026: https://www.instagram.com/p/DfyG32cAJv1/", `copia um link por criativo, pronto para o WhatsApp (${JSON.stringify(copied)})`);
+await page.getByTestId("ca-um-de-cada").uncheck();
+check((await page.getByTestId("ca-resumo").innerText()).includes("4 post(s) no Instagram") && (await page.getByTestId("ca-link").count()) === 3, "desligando 'Um de cada': todos os posts");
+await page.getByTestId("ca-um-de-cada").check();
 await page.screenshot({ path: `${SHOTS}/55-2-criativos-ativos.png`, fullPage: true });
 await page.getByLabel("Campanha", { exact: true }).selectOption("120250000000075");
 await page.waitForFunction(() => document.querySelector('[data-testid="ca-resumo"]'));

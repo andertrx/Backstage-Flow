@@ -34,3 +34,21 @@ describe("criativos ativos: filtros (01/12)", () => {
     expect(filterByAdSet(data, "")).toBe(data);
   });
 });
+
+describe("criativos ativos: um de cada (55.4)", () => {
+  it("junta pelo arquivo; sem arquivo, pelo nome; prefere o post com link e com mais anúncios", async () => {
+    const { onePerCreative } = await import("./ActiveCreativesPage.tsx");
+    const ad = (id: string, name: string) => ({ id, name, adSetName: "CJ", campaignName: "CP" });
+    const post = (mediaId: string, assetKey: string, permalink: string | null, ads: ReturnType<typeof ad>[]) => ({ mediaId, assetKey, permalink, thumbnail: "", ads });
+    const g = onePerCreative([
+      post("1", "v:9", null, [ad("a", "[AD-11]")]),
+      post("2", "v:9", "https://www.instagram.com/p/X/", [ad("b", "[AD-11] cópia")]),
+      post("3", "v:9", "https://www.instagram.com/p/Y/", [ad("c", "[AD-11]"), ad("d", "[AD-11]")]),
+      post("4", "", "https://www.instagram.com/p/Z/", [ad("e", "[AD-05]")]),
+      post("5", "", "https://www.instagram.com/p/W/", [ad("f", "[AD-05] ")]),
+    ]);
+    expect(g.map((x) => x.rep.mediaId)).toEqual(["4", "3"]);
+    expect(g[1].others.map((o) => o.mediaId)).toEqual(["2", "1"]);
+    expect(g[0].others.map((o) => o.mediaId)).toEqual(["5"]);
+  });
+});

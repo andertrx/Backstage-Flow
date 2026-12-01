@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { fetchActiveCreatives, groupActiveCreatives, type MetaAdRow } from "./active_creatives.ts";
+import { assetKey, fetchActiveCreatives, groupActiveCreatives, type MetaAdRow } from "./active_creatives.ts";
 
 const ad = (id: string, name: string, media: string | null, account = "1238140437148137"): MetaAdRow => ({
   id, name, account_id: account, adset: { id: "s", name: "CJ-01" }, campaign: { id: "c", name: "CP-7.5" },
@@ -32,4 +32,14 @@ Deno.test("criativos ativos: um post por chamada, só ativos, nunca link do Face
   assertEquals(JSON.parse(calls[0].params.effective_status), ["ACTIVE"]);
   assertEquals(calls.slice(1).map((c) => c.path).sort(), ["111111", "222222"]);
   assertEquals(r.posts.map((p) => p.permalink), ["https://www.instagram.com/p/AAA/", null]);
+});
+
+Deno.test("criativos ativos: impressão digital pelos arquivos (formato real dos [AD-11] da Vonks e da esteira)", () => {
+  // [AD-11]: vídeo único em object_story_spec.video_data (o image_hash ali é só a capa)
+  assertEquals(assetKey({ object_story_spec: { video_data: { video_id: "1472378851711352", image_hash: "2119c3198bd9e01fedb87fffe524fd70" } } }), "v:1472378851711352");
+  // esteira: Feed + vertical no asset_feed_spec, em qualquer ordem
+  assertEquals(assetKey({ asset_feed_spec: { videos: [{ video_id: "222" + "00" }, { video_id: "11100" }] } }), assetKey({ asset_feed_spec: { videos: [{ video_id: "11100" }, { video_id: "22200" }] } }));
+  // imagem
+  assertEquals(assetKey({ object_story_spec: { link_data: { image_hash: "abc12345" } } }), "i:abc12345");
+  assertEquals(assetKey({}), "");
 });

@@ -30,6 +30,25 @@ export function filterByAdSet(data: ActiveCreatives, adSetName: string): ActiveC
   return { ...data, posts, withoutPost, totalAds: posts.reduce((n, p) => n + p.ads.length, 0) + withoutPost.length };
 }
 
+export interface CreativeGroup { rep: ActivePost; others: ActivePost[] }
+/**
+ * 55.4 (01/12/2026, pedido do Ander): um de cada criativo. Junta os posts que usam o MESMO vídeo ou imagem (códigos dos
+ * arquivos no Meta); sem esse código, junta pelo nome do anúncio. Regra para escolher o link que fica: o post que tem link,
+ * depois o que mais anúncios usam, depois o primeiro pelo nome do anúncio.
+ */
+export function onePerCreative(posts: ActivePost[]): CreativeGroup[] {
+  const groups = new Map<string, ActivePost[]>();
+  for (const p of posts) {
+    const key = p.assetKey || `nome:${(p.ads[0]?.name ?? p.mediaId).replace(/\s+/g, " ").trim().toLowerCase()}`;
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  const byName = (x: ActivePost, y: ActivePost) => (x.ads[0]?.name ?? "").localeCompare(y.ads[0]?.name ?? "", "pt-BR", { numeric: true });
+  return [...groups.values()].map((list) => {
+    const sorted = [...list].sort((x, y) => Number(!!y.permalink) - Number(!!x.permalink) || y.ads.length - x.ads.length || byName(x, y));
+    return { rep: sorted[0], others: sorted.slice(1) };
+  }).sort((x, y) => byName(x.rep, y.rep));
+}
+
 /**
  * Etapa 55.2 (01/12/2026): anúncios ATIVOS de uma conta ou campanha com o link do post no Instagram
  * (o mesmo do botão "Ver no Instagram na web" do Gerenciador). Nunca mostra link do Facebook.
@@ -40,6 +59,7 @@ export function ActiveCreativesPage() {
   const [campaignId, setCampaignId] = useState("");
   const [situation, setSituation] = useState<CampaignSituation>("ativas");
   const [adSetId, setAdSetId] = useState("");
+  const [umDeCada, setUmDeCada] = useState(true);
   const campaigns = useAccountCampaigns(accountId || null);
   const adSets = useAccountAdSets(accountId || null);
   const campaignOptions = (campaigns.data ?? []).filter((c) => matchesSituation(c.effective_status, situation));
@@ -50,10 +70,12 @@ export function ActiveCreativesPage() {
   const canQuery = !!accountId && (situation !== "desativadas" || !!campaignId);
   const result = useActiveCreatives(canQuery ? accountId : null, campaignId || null);
   const data = result.data ? filterByAdSet(result.data, adSetName) : undefined;
-  const comLink = (data?.posts ?? []).filter((p) => p.permalink);
+  const groups = data ? (umDeCada ? onePerCreative(data.posts) : data.posts.map((p) => ({ rep: p, others: [] }))) : [];
+  const shown = groups.map((g) => g.rep);
+  const comLink = shown.filter((p) => p.permalink);
 
   async function copyAll() {
-    const text = linksText(data?.posts ?? []);
+    const text = linksText(shown);
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
@@ -113,18 +135,22 @@ export function ActiveCreativesPage() {
         <section className="space-y-3" aria-labelledby="ca-lista">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="ca-lista" className="text-base font-semibold" data-testid="ca-resumo">
-              {data.totalAds} anúncio(s) ativo(s) · {data.posts.length} post(s) no Instagram
+              {data.totalAds} anúncio(s) ativo(s) · {umDeCada ? `${groups.length} criativo(s) diferente(s)` : `${data.posts.length} post(s) no Instagram`}
             </h2>
             <div className="flex gap-2">
               <Button variant="secondary" onClick={() => void result.refetch()}><RefreshCw className="size-4" aria-hidden /> Atualizar</Button>
               <Button disabled={comLink.length === 0} onClick={() => void copyAll()} data-testid="ca-copiar"><Copy className="size-4" aria-hidden /> Copiar todos os links</Button>
             </div>
           </div>
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" checked={umDeCada} onChange={(e) => setUmDeCada(e.target.checked)} data-testid="ca-um-de-cada" />
+            <span><span className="font-medium">Um de cada criativo</span> <span className="text-slate-500">(junta os anúncios com o mesmo vídeo ou a mesma imagem e mostra um link só)</span></span>
+          </label>
           {data.truncated && <Alert tone="info">A conta tem muitos anúncios ativos; a lista mostra os primeiros. Escolha uma campanha para ver todos dela.</Alert>}
           {data.totalAds === 0 && <Card className="p-4 text-sm text-slate-600">Nenhum anúncio ativo {adSetId ? "neste conjunto" : campaignId ? "nesta campanha" : "nesta conta"} agora.</Card>}
 
           <ul className="space-y-2">
-            {data.posts.map((p) => (
+            {groups.map(({ rep: p, others }) => (
               <li key={p.mediaId}>
                 <Card className="flex gap-3 p-3" data-testid="ca-post">
                   {p.thumbnail ? <img src={p.thumbnail} alt="" className="size-16 shrink-0 rounded-lg object-cover" loading="lazy" /> : <div className="size-16 shrink-0 rounded-lg bg-slate-100" aria-hidden />}
@@ -133,6 +159,16 @@ export function ActiveCreativesPage() {
                       <p key={a.id} className="truncate text-sm"><span className="font-medium text-slate-900">{a.name}</span> <span className="text-slate-500">· {a.adSetName}{campaignId ? "" : ` · ${a.campaignName}`}</span></p>
                     ))}
                     {p.ads.length > 1 && <p className="text-xs text-slate-500">{p.ads.length} anúncios usam o mesmo post (os comentários são os mesmos).</p>}
+                    {others.length > 0 && (
+                      <details className="text-xs text-slate-500" data-testid="ca-outros">
+                        <summary className="cursor-pointer">Mesmo criativo em mais {others.reduce((n, o) => n + o.ads.length, 0)} anúncio(s), com outro post</summary>
+                        <ul className="mt-1 space-y-0.5">
+                          {others.flatMap((o) => o.ads.map((a) => (
+                            <li key={a.id}>{a.name} · {a.adSetName}{o.permalink && <> · <a href={o.permalink} target="_blank" rel="noreferrer" className="text-brand-700 hover:underline">{o.permalink}</a></>}</li>
+                          )))}
+                        </ul>
+                      </details>
+                    )}
                     {p.permalink ? (
                       <a href={p.permalink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 break-all text-sm font-medium text-brand-700 hover:underline" data-testid="ca-link">
                         <Link2 className="size-4 shrink-0" aria-hidden /> {p.permalink} <ExternalLink className="size-3.5 shrink-0" aria-hidden />
