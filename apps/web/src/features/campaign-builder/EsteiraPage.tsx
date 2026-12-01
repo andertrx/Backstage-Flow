@@ -39,7 +39,7 @@ function variosConjuntosLigado() {
   }
 }
 
-const DEST_LABEL: Record<string, string> = { WHATSAPP: "WhatsApp", MESSENGER: "Messenger", INSTAGRAM_DIRECT: "Direct do Instagram", WEBSITE: "Site", "": "Site" };
+const DEST_LABEL: Record<string, string> = { WHATSAPP: "WhatsApp", MESSENGER: "Messenger", INSTAGRAM_DIRECT: "Direct do Instagram", WEBSITE: "Site", UNDEFINED: "Site", "": "Site" };
 
 function Section({ n, title, hint, children }: { n: number; title: string; hint?: ReactNode; children: ReactNode }) {
   return (
