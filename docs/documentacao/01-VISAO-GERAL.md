@@ -1,7 +1,7 @@
 # 1. Visão geral
 
 > Estado do sistema em **01/12/2026**. Documento gerado a partir do código, do banco e das
-> 56 etapas de documentação do projeto.
+> 49 etapas de documentação do projeto.
 
 ## 1.1 O que é o Backstage Flow
 
@@ -56,7 +56,7 @@ NAVEGADOR (React + Vite, na Vercel)
   │  React 19 · TanStack Query · Tailwind 4 · TypeScript
   ▼
 EDGE FUNCTIONS (Supabase, Deno)
-  │  ~30 funções: sync, track, capi-sender, ad-accounts, wa-*, mcp…
+  │  25 funções: sync, track, capi-sender, ad-accounts, wa-*, mcp…
   │  Segredos no Supabase Vault (nunca no código)
   ▼
 SUPABASE POSTGRES
@@ -109,7 +109,7 @@ Backstage-Flow/
 │   ├── functions/               Edge Functions (33)
 │   ├── tests/                   Testes de banco
 │   └── rollback/                Scripts de volta atrás
-├── docs/                        Documentação por etapa (56 pastas)
+├── docs/                        Documentação por etapa (49 pastas)
 ├── infra/whatsapp-evolution/    Docker Compose do servidor de WhatsApp
 └── scripts/                     Utilitários (checagem de segredos, geração de PDF)
 ```

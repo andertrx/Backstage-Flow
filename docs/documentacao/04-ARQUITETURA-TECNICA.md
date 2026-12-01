@@ -9,7 +9,7 @@
 INTERFACE (apps/web)          React 19 · TypeScript · Vite 8 · Tailwind 4 · TanStack Query
       │  chama por HTTPS
       ▼
-EDGE FUNCTIONS (supabase/functions)   Deno · ~30 funções · JWT do Supabase Auth
+EDGE FUNCTIONS (supabase/functions)   Deno · 25 funções · JWT do Supabase Auth
       │  service role (nunca exposto)
       ▼
 BANCO (Supabase Postgres)      ~136 tabelas · RLS em todas · funções private.* (security definer)
@@ -116,6 +116,9 @@ enxerga os clientes liberados para ele, e isso é aplicado **na consulta**, não
 | `report-emails` | Semanal | E-mail semanal do relatório do cliente |
 | `wa-ai` | Diário, 3h | IA sugere vendas |
 | `wa-health` | A cada 5 min | Saúde do WhatsApp dos clientes |
+| `wa-health-clientes` | — | Saúde do WhatsApp por cliente |
+| `wa-messages-purge` | — | Limpa mensagens do WhatsApp conforme o prazo |
+| `wa-send` | — | Envia as mensagens do WhatsApp |
 | `ops-notify-daily` | Diário | Avisos da Central |
 | `ops-due-push` | Diário | Lembrete de tarefa vencida (Web Push) |
 | `ops-recurrences` | Diário | Tarefas que se repetem |

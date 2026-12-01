@@ -4,7 +4,7 @@
 > relatórios, dashboard do cliente, tracking/CAPI e Central de Operações.
 >
 > Estado do sistema: **01/12/2026**. Documentação gerada a partir do código, do banco e das
-> 56 etapas do projeto.
+> 49 etapas do projeto.
 
 ---
 
@@ -40,14 +40,14 @@ resolve cada um.
 
 | | |
 |---|---|
-| Telas no menu | 21, em 5 grupos |
+| Telas no menu | 23, em 5 grupos |
 | Papéis | 7 |
 | Permissões | 24 (do CRM) + 4 (da Central) |
 | Tabelas no banco | 136 |
-| Edge Functions | 30 |
-| Agendadores (cron) | 21 |
+| Edge Functions | 25 |
+| Agendadores (cron) | 23 |
 | Plataformas de anúncio | 2 (Meta Ads, Google Ads) |
-| Etapas documentadas | 56 |
+| Etapas documentadas | 49 |
 | Testes de navegador | ~120 arquivos |
 | Testes de unidade | 453 passando |
 | Itens em aberto | 68 |

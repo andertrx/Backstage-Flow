@@ -98,3 +98,19 @@ npm run test:functions && npm run check:functions      # Edge Functions (Deno)
 npm run check:secrets                                  # nenhum segredo no código/site
 ```
 Mais: teste SQL da fase, testes de navegador do módulo e, ao fim de cada fase, o conjunto completo. Veja os comandos exatos em [COMO-TRABALHAR.md](docs/claude/COMO-TRABALHAR.md).
+
+## 8. Documentação do CRM
+A documentação viva do sistema está em **`docs/documentacao/`** (9 capítulos em Markdown) e no
+PDF `docs/documentacao/Backstage-Flow-Documentacao.pdf`.
+
+Quando o Ander pedir para **atualizar a documentação**, siga o procedimento de
+**[DOCUMENTACAO-CRM.md](docs/claude/DOCUMENTACAO-CRM.md)**. A regra central:
+
+> **Acrescentar as mudanças, não refazer do zero.** Descobrir o que mudou, reconferir o que
+> ainda vale, editar só as partes afetadas e regerar o PDF.
+
+```bash
+node scripts/doc-mudancas.mjs              # o que mudou desde a última atualização
+node scripts/doc-mudancas.mjs --checar-texto  # varredura de digitação nos capítulos
+node scripts/gerar-pdf-documentacao.mjs    # regera o PDF
+```
