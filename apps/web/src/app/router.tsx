@@ -1,13 +1,14 @@
 import { lazy, Suspense } from "react";
 import { FullPageSpinner } from "@/components/feedback/FullPageSpinner.tsx";
-import { createBrowserRouter, Navigate, useParams } from "react-router";
+import { createBrowserRouter, Navigate, useLocation, useParams } from "react-router";
 import { AppLayout } from "@/components/layout/AppLayout.tsx";
 import { ForgotPasswordPage } from "@/features/auth/ForgotPasswordPage.tsx";
 import { RedirectIfAuthenticated, RequireAuth, RequirePermission } from "@/features/auth/guards.tsx";
 import { LoginPage } from "@/features/auth/LoginPage.tsx";
 import { ResetPasswordPage } from "@/features/auth/ResetPasswordPage.tsx";
 import { PLATFORM_VIEW_LIST } from "@/features/platforms/logic.ts";
-import { SettingsLayout } from "@/features/settings/SettingsLayout.tsx";
+import { CreateLayout } from "@/features/create/CreateLayout.tsx";
+import { SettingsIndex, SettingsLayout } from "@/features/settings/SettingsLayout.tsx";
 import { ClientHomeOr, RequireReportAccess } from "@/features/client-report/ClientHome.tsx";
 import { RouteError } from "./RouteError.tsx";
 import { can } from "@backstage/shared";
@@ -17,8 +18,16 @@ import { useAuth } from "@/features/auth/AuthProvider.tsx";
 function ClientConversationsRoute() {
   const { id } = useParams();
   const { profile } = useAuth();
-  if (can(profile?.role, "tracking.manage")) return <Navigate to={`/tracking?cliente=${id}&aba=conversas`} replace />;
+  const { search } = useLocation();
+  // Leva junto ?contato=&final=&nome= (a conversa da pessoa da sugestão da IA).
+  if (can(profile?.role, "tracking.manage")) return <Navigate to={`/tracking?cliente=${id}&aba=conversas${search.replace(/^\?/, "&")}`} replace />;
   return <ClientConversationsStandalone clientId={id ?? ""} />;
+}
+
+/** Endereço antigo de um rascunho de campanha (/criar-campanhas/:id) → endereço novo. */
+function RedirectDraft() {
+  const { id } = useParams();
+  return <Navigate to={`/criar/campanhas/${id}`} replace />;
 }
 
 /** Cada página só é baixada quando for aberta (o site abre mais rápido). */
@@ -35,7 +44,7 @@ const MonitoringPage = lazy(() => import("@/features/monitoring/MonitoringPage.t
 const ResultsPage = lazy(() => import("@/features/results/ResultsPage.tsx").then((m) => ({ default: m.ResultsPage })));
 const CampaignBuilderPage = lazy(() => import("@/features/campaign-builder/CampaignBuilderPage.tsx").then((m) => ({ default: m.CampaignBuilderPage })));
 const DraftEditorPage = lazy(() => import("@/features/campaign-builder/DraftEditorPage.tsx").then((m) => ({ default: m.DraftEditorPage })));
-const AdsBuilderPage = lazy(() => import("@/features/ads-builder/AdsBuilderPage.tsx").then((m) => ({ default: m.AdsBuilderPage })));
+const EsteiraPage = lazy(() => import("@/features/campaign-builder/EsteiraPage.tsx").then((m) => ({ default: m.EsteiraPage })));
 const AlertsPage = lazy(() => import("@/features/alerts/AlertsPage.tsx").then((m) => ({ default: m.AlertsPage })));
 const OpsLayout = lazy(() => import("@/features/operations/OpsLayout.tsx").then((m) => ({ default: m.OpsLayout })));
 const OpsStandalone = lazy(() => import("@/features/operations/OpsLayout.tsx").then((m) => ({ default: m.OpsStandalone })));
@@ -169,29 +178,25 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: "criar-campanhas",
+        // "Criar" = rascunhos de campanha e esteira (o Criador de Anúncios saiu em 30/11/2026).
+        path: "criar",
         element: (
           <RequirePermission permission="ads.builder">
-            <CampaignBuilderPage />
+            <CreateLayout />
           </RequirePermission>
         ),
+        children: [
+          { index: true, element: <Navigate to="/criar/campanhas" replace /> },
+          { path: "campanhas", element: <CampaignBuilderPage /> },
+          { path: "campanhas/:id", element: <DraftEditorPage /> },
+          { path: "esteira/:id", element: <EsteiraPage /> },
+          // O antigo Criador de Anúncios saiu em 30/11/2026: o endereço leva aos rascunhos.
+          { path: "anuncios", element: <Navigate to="/criar/campanhas" replace /> },
+        ],
       },
-      {
-        path: "criar-campanhas/:id",
-        element: (
-          <RequirePermission permission="ads.builder">
-            <DraftEditorPage />
-          </RequirePermission>
-        ),
-      },
-      {
-        path: "criador-de-anuncios",
-        element: (
-          <RequirePermission permission="ads.builder">
-            <AdsBuilderPage />
-          </RequirePermission>
-        ),
-      },
+      { path: "criar-campanhas", element: <RedirectKeep to="/criar/campanhas" /> },
+      { path: "criar-campanhas/:id", element: <RedirectDraft /> },
+      { path: "criador-de-anuncios", element: <Navigate to="/criar/campanhas" replace /> },
       ...(["campaign", "ad_group", "ad"] as const).map((level) => ({
         path: `${{ campaign: "campanhas", ad_group: "conjuntos", ad: "anuncios" }[level]}/:id`,
         element: (
@@ -256,8 +261,8 @@ export const router = createBrowserRouter([
           { path: "clientes", element: <RedirectKeep to="/onboarding" /> },
           // 38.2: as Filas ficam dentro de Operação (links antigos continuam funcionando).
           { path: "filas", element: <Navigate to="/onboarding?ver=filas" replace /> },
-          { path: "equipe", element: <RedirectKeep to="/config-central?ver=equipe" /> },
-          { path: "configuracoes", element: <RedirectKeep to="/config-central" /> },
+          { path: "equipe", element: <RedirectKeep to="/configuracoes/central?ver=equipe" /> },
+          { path: "configuracoes", element: <RedirectKeep to="/configuracoes/central" /> },
         ],
       },
       // 43.6: módulos separados da Central de Operações (mesmas telas e permissões).
@@ -277,14 +282,9 @@ export const router = createBrowserRouter([
           </OpsStandalone>
         ),
       },
-      {
-        path: "config-central",
-        element: (
-          <OpsStandalone title="Configurações da Central" description="Setores, status, etapas do onboarding, tarefas padrão, filas e tipos de reunião. Separado da Central de Operações.">
-            <OpsSettingsPage />
-          </OpsStandalone>
-        ),
-      },
+      { path: "config-central", element: <RedirectKeep to="/configuracoes/central" /> },
+      { path: "sincronizacao", element: <RedirectKeep to="/configuracoes/sincronizacao" /> },
+      { path: "logs", element: <RedirectKeep to="/configuracoes/logs" /> },
       {
         path: "onboarding",
         element: (
@@ -352,26 +352,10 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: "sincronizacao",
-        element: (
-          <RequirePermission permission="internal.view">
-            <SyncPage />
-          </RequirePermission>
-        ),
-      },
-      {
         path: "relatorios",
         element: (
           <RequirePermission permission="reports.generate">
             <ReportsPage />
-          </RequirePermission>
-        ),
-      },
-      {
-        path: "logs",
-        element: (
-          <RequirePermission permission="logs.view">
-            <LogsPage />
           </RequirePermission>
         ),
       },
@@ -386,16 +370,24 @@ export const router = createBrowserRouter([
       {
         path: "configuracoes",
         element: (
-          <RequirePermission permission="settings.manage">
-            <SettingsLayout />
-          </RequirePermission>
+          <SettingsLayout />
         ),
         children: [
-          { index: true, element: <Navigate to="/configuracoes/usuarios" replace /> },
-          { path: "usuarios", element: <UsersPage /> },
-          { path: "integracoes", element: <IntegrationsPage /> },
-          { path: "integracoes/google/callback", element: <GoogleCallbackPage /> },
-          { path: "permissoes", element: <PermissionsPage /> },
+          { index: true, element: <SettingsIndex /> },
+          { path: "usuarios", element: <RequirePermission permission="settings.manage"><UsersPage /></RequirePermission> },
+          { path: "integracoes", element: <RequirePermission permission="settings.manage"><IntegrationsPage /></RequirePermission> },
+          { path: "integracoes/google/callback", element: <RequirePermission permission="settings.manage"><GoogleCallbackPage /></RequirePermission> },
+          { path: "permissoes", element: <RequirePermission permission="settings.manage"><PermissionsPage /></RequirePermission> },
+          {
+            path: "central",
+            element: (
+              <OpsStandalone title="Configurações da Central" description="Setores, status, etapas do onboarding, tarefas padrão, filas e tipos de reunião.">
+                <OpsSettingsPage />
+              </OpsStandalone>
+            ),
+          },
+          { path: "sincronizacao", element: <RequirePermission permission="internal.view"><SyncPage /></RequirePermission> },
+          { path: "logs", element: <RequirePermission permission="logs.view"><LogsPage /></RequirePermission> },
         ],
       },
       { path: "*", element: <Navigate to="/" replace /> },

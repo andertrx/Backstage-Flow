@@ -1,8 +1,10 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
+import { ConfirmViewport } from "@/components/ui/confirm-dialog.tsx";
 import { ToastViewport } from "@/components/ui/toast.tsx";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
+import { Splash } from "./components/layout/Splash.tsx";
 import { MissingConfig } from "./app/MissingConfig.tsx";
 import { router } from "./app/router.tsx";
 import { AuthProvider } from "./features/auth/AuthProvider.tsx";
@@ -48,11 +50,13 @@ await prepareDemo();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    <Splash />
     {isSupabaseConfigured ? (
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <RouterProvider router={router} />
           <ToastViewport />
+          <ConfirmViewport />
         </AuthProvider>
       </QueryClientProvider>
     ) : (

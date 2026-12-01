@@ -88,12 +88,19 @@ O projeto é construído em etapas. A documentação de cada etapa fica em [`doc
   - [53.4 — Novo layout: tema escuro e animações](docs/etapa-53-layout-vertix/53.4-TEMA-ESCURO-E-ANIMACOES.md) ✅ 09/11
   - [53.7 — Tela de login com movimento (logo animado, fundo vivo, sem frase de título)](docs/etapa-53-layout-vertix/53.7-LOGIN-COM-MOVIMENTO.md) ✅ 09/11
   - [53.8 — Acabamento do menu e do cabeçalho (fios nos grupos, indicador do item atual, cabeçalho que cabe em todas as telas)](docs/etapa-53-layout-vertix/53.8-MENU-E-CABECALHO.md) ✅ 20/11
+  - [54.1 — Carregamento com esqueleto e confirmação no visual do sistema](docs/etapa-54-experiencia/54.1-SKELETON-E-CONFIRMACAO.md) ✅ 22/11
   - [T5.7 — Conversas do WhatsApp estilo Tintim (texto sem prazo, telefone completo, marcar venda)](docs/etapa-34-tracking/T5.7-CONVERSAS-WHATSAPP.md) ✅ 08/11 *(falta revisão jurídica do texto e confirmar o aviso no site)*
   - [T5.6 — Vendas sugeridas pela IA (texto 2 dias; sugestão até decidir)](docs/etapa-34-tracking/T5.6-VENDAS-SUGERIDAS.md) ✅ 08/11 *(falta a chave da Anthropic e conversas reais)*
 - [Etapa 35 — Meta Ads Campaign Builder (auditoria e plano)](docs/etapa-35-campaign-builder/35.0-AUDITORIA.md) *(em espera: prompt enviado por engano; auditoria guardada para depois)*
   - [Fase 35.1 — Conferência de permissões do token do Meta (só leitura)](docs/etapa-35-campaign-builder/35.1-CONFERENCIA-DE-PERMISSOES.md) ✅ feito (16/11) — botão "Conferir permissões" em Integrações; falta publicar a função `ad-accounts`
   - [Fase 35.2 (passo 1) — Criar campanhas: menu, permissões por pessoa e rascunhos](docs/etapa-35-campaign-builder/35.2-PASSO-1-PERMISSOES-E-RASCUNHOS.md) ✅ feito (16/11) — nada é criado no Meta; editor e Validar vêm nos próximos passos
   - [Fase 35.2 (passo 2) — Editor do rascunho: campanha, conjuntos, anúncios e conferência](docs/etapa-35-campaign-builder/35.2-PASSO-2-EDITOR.md) ✅ feito (16/11) — salva sozinho; Validar/Simular vêm no passo 3
+  - [Fase J.1 — Controle total: melhorias automáticas do Meta desligadas, posicionamentos escolhidos, UTM e conferência depois de publicar](docs/etapa-35-campaign-builder/35.12-FASE-J1-CONTROLE-TOTAL.md) ✅ 28/11
+  - [Fase J.2 — Esteira de criativos: subir criativos (Feed + vertical, até 5 textos e títulos) num conjunto que já existe, pausados e sem automações](docs/etapa-35-campaign-builder/35.13-FASE-J2-ESTEIRA-DE-CRIATIVOS.md) ✅ 28/11
+  - [Fase J.3 — Biblioteca de textos: pacotes por cliente (textos, títulos, link, UTM e mensagens de abordagem) usados na esteira](docs/etapa-35-campaign-builder/35.14-FASE-J3-BIBLIOTECA-DE-TEXTOS.md) ✅ 28/11
+  - [Fase J.5 — Modelos de campanha: copiar campanha do Meta para um rascunho e modelos reutilizáveis em qualquer conta](docs/etapa-35-campaign-builder/35.15-FASE-J5-MODELOS-DE-CAMPANHA.md) ✅ 28/11
+  - [Fase J.4 — Vídeos grandes (até 500 MB) enviados em partes do Drive para o Meta, com retomada](docs/etapa-35-campaign-builder/35.16-FASE-J4-VIDEOS-GRANDES.md) ✅ 28/11
+  - [Fase J.6 — Vídeos grandes (até 500 MB) também no Criar campanha](docs/etapa-35-campaign-builder/35.17-FASE-J6-VIDEOS-GRANDES-NO-CRIADOR.md) ✅ 28/11
 - [Etapa 36 — Central de Operações](docs/etapa-36-central-operacoes/36.16-RELATORIO-FINAL.md) ✅ concluída ([auditoria e plano](docs/etapa-36-central-operacoes/36.0-AUDITORIA.md))
   - [36.1 — Setores, equipe e permissões](docs/etapa-36-central-operacoes/36.1-SETORES-EQUIPE.md) ✅ concluída
   - [36.2 — Tarefas: Kanban, lista, Minhas tarefas, comentários, anexos e status](docs/etapa-36-central-operacoes/36.2-TAREFAS.md) ✅ concluída
@@ -213,10 +220,11 @@ O projeto é construído em etapas. A documentação de cada etapa fica em [`doc
   - [47.1 — Onboarding Pendente exige reunião realizada (vincular/criar, avisos, lembrete diário)](docs/etapa-43-organizacao/47.1-ONBOARDING-EXIGE-REUNIAO.md) ✅ 07/11
   - [44.1 — passo a passo do servidor do WhatsApp (arquivos prontos em `infra/whatsapp-evolution/`)](docs/etapa-43-organizacao/44.1-SERVIDOR-PASSO-A-PASSO.md) 📝 07/11
   - [45.0 — plano: disparos e avisos pelo WhatsApp + divisão empresa × cliente (só plano)](docs/etapa-43-organizacao/45.0-PLANO-DISPAROS-E-AVISOS-NO-WHATSAPP.md) 📝 07/11
-- [Etapa 42 — Criador de Anúncios (monta o pedido em texto para o Claude criar anúncios no Meta; modelos e histórico; 42.1: cliente → BM → conta → campanha → conjunto nas listas do CRM)](docs/etapa-42-criador-de-anuncios/42-CRIADOR-DE-ANUNCIOS.md) ✅ 28/10
+- [Etapa 42 — Criador de Anúncios (monta o pedido em texto para o Claude criar anúncios no Meta; modelos e histórico; 42.1: cliente → BM → conta → campanha → conjunto nas listas do CRM)](docs/etapa-42-criador-de-anuncios/42-CRIADOR-DE-ANUNCIOS.md) ✅ 28/10 — **removido em 30/11/2026** ([nota](docs/etapa-42-criador-de-anuncios/42-REMOCAO-2026-11-30.md))
 - [Política de Privacidade e Termos de Serviço (páginas públicas)](docs/POLITICA-E-TERMOS.md) ✅ 22/10
 - [Desativar cliente (para sincronização, alertas, planilha, e-mail, acesso e tracking)](docs/CLIENTE-DESATIVADO.md) ✅ 23/10
 - [Contas ativas × clientes desativados e Excluir cliente](docs/CLIENTE-DESATIVADO.md#contas-ativas--desativadas-e-excluir-cliente-23102026-à-tarde) ✅ 23/10
+- [Desativado sai de todas as telas do dia a dia (Monitoramento, Sincronização, Campanhas, Relatórios, Meta/Google Ads)](docs/CLIENTE-DESATIVADO.md#desativado-sai-de-todas-as-telas-do-dia-a-dia-30112026) ✅ 30/11
 
 ## Estrutura
 

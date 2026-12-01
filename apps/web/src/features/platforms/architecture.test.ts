@@ -23,7 +23,7 @@ const PLATFORM_SPECIFIC = new Set([
   "features/integrations/GoogleCallbackPage.tsx",
   "features/integrations/ConnectionAccountsModal.tsx",
   "features/ad-accounts/api.ts",
-  // Etapa 42: o Criador de Anúncios monta pedidos para o Meta Ads (lista as contas do Meta).
+  // Listas das contas, páginas e Instagram do Meta usadas pelo "Criar" (o Criador de Anúncios da Etapa 42 saiu em 30/11/2026).
   "features/ads-builder/api.ts",
 ]);
 
@@ -58,10 +58,10 @@ describe("arquitetura preparada para novas plataformas", () => {
     }
   });
 
-  it("a ordem do menu só mudou com aprovação do Ander (43.6; 11/11: Envios semanais e Configurações da Central trocaram de lugar; 16/11: Criar campanhas entrou depois de Campanhas, aprovado pelo Ander)", () => {
+  it("a ordem do menu só mudou com aprovação do Ander (43.6; 11/11: Envios semanais e Configurações da Central trocaram de lugar; 16/11: Criar campanhas entrou depois de Campanhas, aprovado pelo Ander; 21/11: nomes mais claros, Contatos no menu e Operações na ordem do dia a dia, aprovados pelo Ander; 21/11: Sincronização, Logs e Configurações da Central viraram abas de Configurações; Criar campanhas e Criador de Anúncios viraram o item Criar)", () => {
     expect(NAV_ITEMS.map((n) => n.label)).toEqual([
-      "Dashboard", "Clientes", "Contas", "Painel", "Comercial", "Onboarding", "Central de Operações", "Notificações", "Reuniões", "Vendas sugeridas", "Envios semanais", "Configurações da Central", "Meta Ads", "Google Ads", "Campanhas", "Criar campanhas", "Criador de Anúncios",
-      "Relatórios", "Monitoramento", "Inteligência de Resultados", "Alertas", "Tracking", "Sincronização", "Logs", "Configurações",
+      "Dashboard", "Clientes", "Contas de anúncio", "Painel operacional", "Central de Operações", "Reuniões", "Onboarding", "Comercial", "Contatos", "Envios semanais", "Notificações", "Vendas sugeridas", "Meta Ads", "Google Ads", "Campanhas", "Criar",
+      "Relatórios", "Monitoramento", "Resultados", "Alertas", "Tracking", "Configurações",
     ]);
   });
 

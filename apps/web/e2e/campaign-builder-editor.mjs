@@ -54,7 +54,7 @@ await ad.getByLabel("Link de destino").fill("http://loja.com.br");
 check(await checklist.getByText("precisa começar com https://", { exact: false }).isVisible(), "link sem https é cobrado");
 await ad.getByLabel("Link de destino").fill("https://loja.com.br");
 check(await checklist.getByText("Tudo preenchido", { exact: false }).isVisible(), "tudo preenchido: a conferência fica verde");
-check(await checklist.getByText("Nada é criado no Meta", { exact: false }).isVisible(), "avisa que nada é criado no Meta");
+check(await checklist.getByText("Validar não cria nada", { exact: false }).isVisible(), "avisa que validar não cria nada");
 
 // Salvamento automático
 await page.waitForFunction(() => document.querySelector('[data-testid="cb-estado"]')?.textContent === "Salvo", null, { timeout: 8000 });
@@ -84,7 +84,72 @@ await page.getByLabel("Crédito").uncheck();
 await page.getByTestId("cb-avancado").locator("summary").click();
 await page.getByLabel("JSON avançado").fill("{ quebrado");
 check(await checklist.getByText("JSON válido", { exact: false }).isVisible(), "JSON avançado inválido é cobrado");
-check((await page.getByRole("button", { name: /^Validar|^Simular|^Publicar/ }).count()) === 0, "não há botão de validar/publicar ainda (nada de botão de mentira)");
+check((await page.getByRole("button", { name: /^Simular/ }).count()) === 0, "não há botão de simular (nada de botão de mentira)");
+
+// Fase A: públicos da conta (lidos do Meta) e Validar com o Meta (só a campanha, sem criar nada)
+const firstSet = page.getByTestId("cb-conjunto").first();
+await firstSet.getByTestId("cb-publicos").waitFor();
+check((await firstSet.getByTestId("cb-publicos").getByText("Clientes que compraram").count()) === 1, "mostra os públicos da conta devolvidos pelo Meta");
+await firstSet.getByTestId("cb-publicos").getByLabel(/Clientes que compraram/).check();
+await page.getByRole("button", { name: "Validar com o Meta" }).click();
+await page.getByTestId("cb-validou-ok").waitFor();
+check(db.metaBuilder.calls.some((c) => c.action === "validate" && c.draftId === draft.id), "Validar manda o rascunho para o servidor (que pergunta ao Meta)");
+check(db.builderDrafts[0].data.adSets[0].audienceIds.includes("9001"), "o público escolhido foi salvo no rascunho antes de validar");
+db.metaBuilder.validation = { ok: false, message: "Objetivo inválido: escolha outro.", code: 100, subcode: 1, permission: false };
+await page.getByRole("button", { name: "Validar com o Meta" }).click();
+await page.getByTestId("cb-validou-erro").waitFor();
+check((await page.getByTestId("cb-validou-erro").innerText()).includes("Objetivo inválido"), "recusa do Meta aparece com o motivo dele");
+db.metaBuilder.validation = { ok: false, message: "(#200) Requires ads_management", code: 200, subcode: null, permission: true };
+await page.getByRole("button", { name: "Validar com o Meta" }).click();
+await page.getByText("não tem permissão para criar campanhas", { exact: false }).waitFor();
+check(true, "token sem permissão de criar é explicado");
+
+// Fase B: Publicar (tudo pausado). Bloqueios claros antes de poder clicar.
+const publicar = page.getByRole("button", { name: /Publicar no Meta/ });
+check(await publicar.isDisabled(), "Publicar fica travado enquanto há pendências");
+const bloqueios = await page.getByTestId("cb-publicar-bloqueios").innerText();
+check(bloqueios.includes("modo avançado") && bloqueios.includes("imagem"), "explica o que falta: modo avançado e endereço da imagem");
+await page.getByLabel("JSON avançado").fill("");
+// Anúncio 1: imagem escolhida no Google Drive (navega até a subpasta e escolhe)
+await page.getByTestId("cb-drive-escolher").first().click();
+const picker = page.getByTestId("drive-picker");
+await picker.getByLabel("Link da pasta do Drive").fill("https://drive.google.com/drive/folders/pastaRaiz1234567");
+await picker.getByRole("button", { name: "Abrir pasta" }).click();
+await picker.getByRole("button", { name: "Black Friday" }).first().click();
+await picker.getByTestId("drive-imagem").first().waitFor();
+check((await picker.getByTestId("drive-imagem").count()) === 2, "mostra as imagens JPG/PNG da subpasta");
+check((await picker.getByTestId("drive-video").count()) === 1, "mostra também o vídeo MP4 da subpasta");
+await picker.getByTestId("drive-imagem").first().click();
+await picker.getByRole("button", { name: "Usar esta imagem" }).click();
+await page.getByTestId("cb-drive-arquivo").first().waitFor();
+check((await page.getByTestId("cb-drive-arquivo").first().innerText()).includes("ADS-01.png"), "o anúncio guarda a imagem escolhida do Drive");
+// Anúncio 2: endereço da imagem (alternativa)
+await page.getByLabel("ou o endereço da imagem").fill("https://loja.com.br/imagem.jpg");
+await page.waitForFunction(() => !document.querySelector('[data-testid="cb-publicar-bloqueios"]'));
+check(await publicar.isEnabled(), "sem pendências, o Publicar libera");
+// Fase J.1: Controle total — tudo desligado por padrão
+const ctl = page.getByTestId("cb-controle");
+check(!(await ctl.getByTestId("cb-ctl-melhorias").locator("input").isChecked()) && !(await ctl.getByTestId("cb-ctl-multi").locator("input").isChecked()) && !(await ctl.getByTestId("cb-ctl-posicionamentos").locator("input").isChecked()), "Controle total: melhorias, vários anunciantes e posicionamentos automáticos vêm desligados");
+await ctl.getByRole("button", { name: "Usar sugestão" }).click();
+await page.waitForTimeout(1500);
+check((db.builderDrafts[0].data.campaign.control?.urlTags ?? "").startsWith("utm_source=meta"), "UTM sugerida é salva no rascunho");
+db.metaBuilder.forcedOn = ["inline_comment"]; // o Meta "teima" e liga uma melhoria: a tela tem que mostrar
+await publicar.click();
+const textoConfirma = await page.getByTestId("confirm-dialog").innerText().catch(() => "");
+check(textoConfirma.includes("PAUSADO") && textoConfirma.includes("2 conjunto(s)"), "1ª confirmação mostra o resumo exato e que sai pausado");
+await page.getByTestId("confirm-ok").click();
+await page.getByTestId("confirm-ok").waitFor();
+await page.getByTestId("confirm-ok").click();
+await page.getByTestId("cb-publicacao-status").waitFor();
+check((await page.getByTestId("cb-publicacao-status").innerText()).includes("Publicada"), "mostra que foi publicada (pausada)");
+check(db.metaBuilder.calls.filter((c) => c.action === "publish").length === 1, "chamou o servidor uma única vez");
+check(db.builderDrafts[0].data.ads.some((x) => x.driveFileId === "imagemUm1234567" && x.driveFileName === "ADS-01.png"), "o rascunho guarda o arquivo do Drive (id e nome)");
+check((await page.getByTestId("cb-publicacao").getByText("confirmado no Meta").count()) >= 5, "cada objeto aparece confirmado pelo Meta");
+check(await page.getByRole("link", { name: /Abrir no Gerenciador/ }).isVisible(), "link para o Gerenciador de Anúncios");
+check((await page.getByTestId("cb-automacoes-ligadas").first().innerText()).includes("Comentários em destaque"), "leitura de volta: mostra a melhoria que o Meta deixou ligada, em português");
+check((await page.getByTestId("cb-automacoes-ok").count()) >= 2, "leitura de volta: conjuntos aparecem com público e posicionamentos como escolhidos");
+check((await page.getByRole("button", { name: /Publicar no Meta/ }).count()) === 0, "depois de publicada, não há como publicar de novo por engano");
+
 
 check(errors.length === 0, "sem erros no navegador");
 await browser.close();

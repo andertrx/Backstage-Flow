@@ -84,6 +84,7 @@ export const WA_AVISO_GRUPOS: WaAvisoGrupo[] = [
     tipos: [
       { id: "n:cliente.am", label: "Virei Account Manager de um cliente" },
       { id: "n:lead.responsavel", label: "Um lead ficou comigo" },
+      { id: "n:whatsapp.sugestao", label: "A IA achou uma possível venda no WhatsApp de um cliente" },
       { id: "envio_aprovar", label: "Última chamada para aprovar o envio semanal" },
     ],
   },

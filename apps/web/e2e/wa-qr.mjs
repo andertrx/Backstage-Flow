@@ -55,15 +55,16 @@ async function openModal(page) {
   await page.getByRole("dialog").first().screenshot({ path: `${SHOTS}/t538-qr-conectado.png` });
 
   // Desconectar
-  page.once("dialog", (d) => d.accept());
   await qr.getByRole("button", { name: /Desconectar/ }).click();
+  await page.getByTestId("confirm-ok").click();
   await qr.getByText("Desconectado", { exact: true }).waitFor();
   check(c.enabled === false, "desconectar desliga a conexão");
 
   // Conectar por código (aba "O celular está em outro lugar")
   check(c.instance_name === null, "desconectar apaga a conexão no servidor (a próxima começa do zero)");
   await qr.getByRole("tab", { name: /em outro lugar/ }).click();
-  check((await qr.getByLabel("Número do chip para o código").inputValue()) === "558195067876", "o campo do código já vem com o número cadastrado");
+  // 26/11/2026: o cadastro veio sem o 9 da frente (55 81 9506-7876); o campo já vem com o 9 (81 9 9506-7876), que é o número real do chip
+  check((await qr.getByLabel("Número do chip para o código").inputValue()) === "81995067876", "o campo do código já vem com o número cadastrado, com o 9 da frente");
   await qr.getByLabel("Número do chip para o código").fill("81 99506-7876");
   await qr.getByRole("button", { name: "Gerar código" }).click();
   await qr.getByTestId("wa-qr-code").waitFor();
@@ -81,6 +82,12 @@ async function openModal(page) {
   await qr.getByRole("button", { name: "Tentar com o 9" }).click();
   await qr.getByTestId("wa-qr-code").waitFor();
   check(db.waInst.numbers.at(-1) === "81995067876", "o botão 'Tentar com o 9' pede o código para o número com o 9");
+  // Número conferido no WhatsApp: mostra a confirmação e some o botão de tentar com/sem o 9
+  db.waInst.numberCheck = "confirmado";
+  await qr.getByRole("button", { name: /Gerar (outro )?código/ }).click();
+  await qr.getByTestId("wa-numero-confirmado").waitFor();
+  check((await qr.getByRole("button", { name: /Tentar (com|sem) o 9/ }).count()) === 0, "número conferido: não precisa do botão 'Tentar com/sem o 9'");
+  db.waInst.numberCheck = undefined;
   // Servidor que não devolve o código: avisa (e a pessoa pode usar o QR na outra aba)
   db.waInst.noCode = true;
   await qr.getByRole("button", { name: /Gerar (outro )?código/ }).click();
@@ -94,8 +101,8 @@ async function openModal(page) {
   check(true, "dá para gerar o QR Code de novo");
 
   // Desconectar apaga a conexão do servidor e mantém o cadastro do número
-  page.once("dialog", (d) => d.accept());
   await qr.getByRole("button", { name: /Desconectar/ }).click();
+  await page.getByTestId("confirm-ok").click();
   await qr.getByText("Conexão apagada no servidor", { exact: false }).waitFor();
   check(c.instance_name === null && db.whatsappConnections.length === 1, "desconectar limpa a instância e mantém o cadastro do número");
   check(errors.length === 0, "sem erros no navegador");

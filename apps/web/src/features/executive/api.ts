@@ -2,17 +2,18 @@ import { useQuery } from "@tanstack/react-query";
 import type { DateRange, ExecutiveRow } from "@backstage/shared";
 import { FriendlyError, friendlyDbError } from "@/lib/errors.ts";
 import { supabase } from "@/lib/supabase.ts";
+import { useScopeClientIds } from "@/features/dashboard/api.ts";
 
 interface Scope {
   clientId: string | null;
   platform: string | null;
 }
 
-async function fetchBreakdown(range: DateRange, scope: Scope): Promise<ExecutiveRow[]> {
+async function fetchBreakdown(range: DateRange, scope: Scope, activeIds: string[] | null): Promise<ExecutiveRow[]> {
   const { data, error } = await supabase.rpc("executive_breakdown", {
     p_from: range.from,
     p_to: range.to,
-    p_client_ids: scope.clientId ? [scope.clientId] : null,
+    p_client_ids: scope.clientId ? [scope.clientId] : activeIds,
     p_platforms: scope.platform ? [scope.platform] : null,
   });
   if (error) throw new FriendlyError(friendlyDbError(error, "Não conseguimos carregar a visão executiva."));
@@ -34,11 +35,14 @@ async function fetchBreakdown(range: DateRange, scope: Scope): Promise<Executive
 
 /** Totais por cliente × plataforma × moeda no período e no período de comparação. */
 export function useExecutiveBreakdown(current: DateRange, previous: DateRange, scope: Scope) {
+  // Sem cliente escolhido, não entra cliente encerrado (30/11/2026).
+  const active = useScopeClientIds(false);
   return useQuery({
-    queryKey: ["executive", current, previous, scope.clientId, scope.platform],
+    queryKey: ["executive", current, previous, scope.clientId, scope.platform, active.ids],
+    enabled: active.ready,
     placeholderData: (prev) => prev,
     queryFn: async () => {
-      const [now, before] = await Promise.all([fetchBreakdown(current, scope), fetchBreakdown(previous, scope)]);
+      const [now, before] = await Promise.all([fetchBreakdown(current, scope, active.ids), fetchBreakdown(previous, scope, active.ids)]);
       return { current: now, previous: before };
     },
   });

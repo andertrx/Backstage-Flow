@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FriendlyError, friendlyDbError } from "@/lib/errors.ts";
 import { supabase } from "@/lib/supabase.ts";
+import { toast } from "@/lib/toastStore.ts";
 
 /**
  * Conversas do WhatsApp na palma da mão (Tracking T5.7). O banco confere quem lê (administrador, gestor do cliente e
@@ -41,6 +42,19 @@ const ruleError = (error: { code?: string; message: string }, fallback: string) 
 
 /** Período do filtro: "de" e "até" em ISO (já com início e fim do dia). Vazio = sem limite. */
 export interface ConversationRange { from: string | null; to: string | null }
+
+/** 25/11/2026: de qual número do cliente é cada pessoa (person_id → connection_id). Sem permissão: vazio. */
+export function useWaPeopleConnections(clientId: string | undefined) {
+  return useQuery({
+    queryKey: [...KEY, "people-connections", clientId],
+    enabled: Boolean(clientId),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("wa_people_connections", { p_client: clientId! });
+      if (error) return new Map<number, string>();
+      return new Map(((data ?? []) as { person_id: number; connection_id: string }[]).map((r) => [r.person_id, r.connection_id]));
+    },
+  });
+}
 
 export function useWaConversations(clientId: string | undefined, search: string, range: ConversationRange = { from: null, to: null }) {
   return useInfiniteQuery({
@@ -98,7 +112,8 @@ export function useWaConversationDelete() {
       const { error } = await supabase.rpc("wa_conversation_delete", { p_person: personId });
       if (error) throw ruleError(error, "Não conseguimos apagar a conversa.");
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
+    // O aviso fica aqui (e não na tela): ao apagar, a conversa sai da lista e a tela dela deixa de existir antes da resposta voltar.
+    onSuccess: () => { toast.success("Conversa apagada do CRM."); return queryClient.invalidateQueries({ queryKey: KEY }); },
   });
 }
 
@@ -111,7 +126,7 @@ export interface MarkSaleResult { etapa?: string; venda_meta?: string | null; qu
 export function useWaMarkSale() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { personId: number; stageId: string; value: number; currency: string; order?: string | null; suggestionId?: string | null }) => {
+    mutationFn: async (input: { personId: number; stageId: string; value: number | null; currency: string; order?: string | null; suggestionId?: string | null }) => {
       const contact = await supabase.rpc("wa_person_contact", { p_person: input.personId });
       if (contact.error) throw ruleError(contact.error, "Não conseguimos achar o contato desta conversa.");
       const { data, error } = await supabase.rpc("contact_update", {

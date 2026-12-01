@@ -48,13 +48,13 @@ const ROUTES = [
   ["/meta-ads", "Meta Ads", ["admin", "gestor", "operador", "visualizador"]],
   ["/google-ads", "Google Ads", ["admin", "gestor", "operador", "visualizador"]],
   ["/campanhas", "Campanhas", ["admin", "gestor", "operador", "visualizador"]],
-  ["/criador-de-anuncios", "Criador de Anúncios", ["admin", "gestor", "operador"]],
+  ["/criar/campanhas", "Criar", ["admin", "gestor", "operador"]],
   ["/relatorios", "Relatórios", ["admin", "gestor", "operador"]],
   ["/alertas", "Alertas", ["admin", "gestor", "operador", "visualizador"]],
   ["/tracking", "Tracking", ["admin", "gestor", "operador", "visualizador"]],
-  ["/sincronizacao", "Sincronização", ["admin", "gestor", "operador", "visualizador"]],
-  ["/logs", "Logs", ["admin", "gestor"]],
-  ["/configuracoes/usuarios", "Configurações", ["admin"]],
+  ["/configuracoes/sincronizacao", null, ["admin", "gestor", "operador", "visualizador"]],
+  ["/configuracoes/logs", null, ["admin", "gestor"]],
+  ["/configuracoes/usuarios", null, ["admin"]],
   ["/configuracoes/permissoes", null, ["admin"]],
 ];
 

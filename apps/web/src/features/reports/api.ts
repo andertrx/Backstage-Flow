@@ -1,7 +1,7 @@
 import type { DateRange } from "@backstage/shared";
 import { useQuery } from "@tanstack/react-query";
 import type { CampaignRow } from "@/features/campaigns/types.ts";
-import { campaignFilter } from "@/features/dashboard/api.ts";
+import { campaignFilter, useScopeClientIds } from "@/features/dashboard/api.ts";
 import type { DashboardFilters } from "@/features/dashboard/filters.ts";
 import { FriendlyError, friendlyDbError } from "@/lib/errors.ts";
 import { supabase } from "@/lib/supabase.ts";
@@ -16,8 +16,11 @@ export const MAX_CAMPAIGNS = 2000;
 
 /** Todas as campanhas do período (com os filtros), da que mais investiu para a que menos investiu. */
 export function useReportCampaigns(range: DateRange, f: DashboardFilters) {
+  // Sem cliente escolhido, não entra cliente encerrado (30/11/2026).
+  const scope = useScopeClientIds(false);
   return useQuery({
-    queryKey: ["reports", "campaigns", range, f.clientId, f.platform, f.accountId, f.campaignId, f.campaignIds, f.status],
+    queryKey: ["reports", "campaigns", range, f.clientId, f.platform, f.accountId, f.campaignId, f.campaignIds, f.status, scope.ids],
+    enabled: scope.ready,
     placeholderData: (prev) => prev,
     queryFn: async () => {
       const rows: CampaignRow[] = [];
@@ -25,7 +28,7 @@ export function useReportCampaigns(range: DateRange, f: DashboardFilters) {
         const { data, error } = await supabase.rpc("campaign_table", {
           p_from: range.from,
           p_to: range.to,
-          p_client_ids: f.clientId ? [f.clientId] : null,
+          p_client_ids: f.clientId ? [f.clientId] : scope.ids,
           p_platforms: f.platform ? [f.platform] : null,
           p_ad_account_ids: f.accountId ? [f.accountId] : null,
           p_statuses: f.status ? [f.status] : null,

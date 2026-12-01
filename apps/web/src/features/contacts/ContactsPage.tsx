@@ -1,6 +1,7 @@
 import { can, CHANNEL_LABELS, type Channel, EVIDENCE_LABELS, type Evidence, hashUserData, normalizeLeadPhone } from "@backstage/shared";
-import { Archive, ClipboardList, MessageSquareText, Plus, Search, Settings2, Store } from "lucide-react";
-import { type FormEvent, useMemo, useState } from "react";
+import { Archive, ChevronDown, ClipboardList, type LucideIcon, MessageCircle, MessageSquareText, Plus, Search, Settings2, Store } from "lucide-react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
 import { Alert } from "@/components/ui/alert.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -9,6 +10,7 @@ import { Field, Input, Select } from "@/components/ui/field.tsx";
 import { Modal } from "@/components/ui/modal.tsx";
 import { useAuth } from "@/features/auth/AuthProvider.tsx";
 import { normalizeWaCode, parseMoneyInput } from "@/features/tracking/logic.ts";
+import { conversationLink } from "@/features/tracking/conversationTarget.ts";
 import { cn } from "@/lib/cn.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { formatDateTime, formatMoney, formatRelative } from "@/lib/format.ts";
@@ -19,10 +21,12 @@ import {
   type ContactStage,
   findContacts,
   useArchiveContact,
+  useUnarchiveContact,
   useContactClients,
   useContactHistory,
   useContactRastreio,
   useContacts,
+  useContactsWaPeople,
   useContactSetup,
   useCreateContact,
   type UpdateResult,
@@ -32,6 +36,9 @@ import { LeadFormsModal } from "./LeadFormsModal.tsx";
 import { SalesSystemsModal } from "./SalesSystemsModal.tsx";
 import { WhatsAppPhrasesModal } from "./WhatsAppPhrasesModal.tsx";
 import { SetupModal } from "./SetupModal.tsx";
+import { ListSkeleton } from "@/components/ui/skeleton.tsx";
+import { confirmar } from "@/lib/confirmStore.ts";
+import { toast } from "@/lib/toastStore.ts";
 
 const ORIGIN_LABELS: Record<ContactRow["origin"], string> = { site: "Site", whatsapp: "WhatsApp", manual: "Manual", sistema: "Sistema de vendas" };
 const STAGE_TONE: Record<ContactStage["kind"], "neutral" | "success" | "danger"> = { aberta: "neutral", ganha: "success", perdida: "danger" };
@@ -53,6 +60,37 @@ function metaMessage(r: UpdateResult): string | null {
 
 /** Contatos dos clientes (Tracking T3.1): no lugar da planilha. Equipe da agência e vendedor do cliente. */
 /** `fixedClientId`: dentro da ficha do cliente (aba Contatos e vendas) a tela vale só para aquele cliente. */
+/** Os 4 ajustes do módulo (21/11/2026) ficam num botão só, para a lista de contatos ser a protagonista da tela. */
+function AjustesMenu({ items }: { items: { label: string; icon: LucideIcon; onClick: () => void }[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
+  }, [open]);
+  return (
+    <div className="relative" ref={ref}>
+      <Button variant="secondary" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid="contatos-ajustes">
+        <Settings2 className="size-4" aria-hidden /> Ajustes <ChevronDown className="size-4" aria-hidden />
+      </Button>
+      {open && (
+        <div className="absolute right-0 top-full z-20 mt-1 w-72 rounded-xl bg-white p-1 shadow-xl ring-1 ring-slate-200" data-testid="contatos-ajustes-menu">
+          {items.map(({ label, icon: Icon, onClick }) => (
+            <button key={label} type="button" onClick={() => { setOpen(false); onClick(); }}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
+              <Icon className="size-4 text-slate-500" aria-hidden /> {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ContactsPage({ fixedClientId }: { fixedClientId?: string } = {}) {
   const { profile } = useAuth();
   const canMark = can(profile?.role, "contacts.mark");
@@ -65,6 +103,7 @@ export function ContactsPage({ fixedClientId }: { fixedClientId?: string } = {})
   const setup = useContactSetup(clientId);
   const [stageFilter, setStageFilter] = useState<string | null>(null);
   const list = useContacts(clientId, { stageId: stageFilter });
+  const waPeople = useContactsWaPeople(clientId);
   const create = useCreateContact();
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<ContactRow[] | null>(null);
@@ -139,20 +178,12 @@ export function ContactsPage({ fixedClientId }: { fixedClientId?: string } = {})
           </p>
         </div>
         {canSetup && clientId && (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => setShowPhrases(true)}>
-              <MessageSquareText className="size-4" aria-hidden /> Frases do WhatsApp
-            </Button>
-            <Button variant="secondary" onClick={() => setShowLeadForms(true)}>
-              <ClipboardList className="size-4" aria-hidden /> Formulários de outros sistemas
-            </Button>
-            <Button variant="secondary" onClick={() => setShowSales(true)}>
-              <Store className="size-4" aria-hidden /> Sistemas de venda
-            </Button>
-            <Button variant="secondary" onClick={() => setShowSetup(true)}>
-              <Settings2 className="size-4" aria-hidden /> Perfis e etapas
-            </Button>
-          </div>
+          <AjustesMenu items={[
+            { label: "Frases do WhatsApp", icon: MessageSquareText, onClick: () => setShowPhrases(true) },
+            { label: "Formulários de outros sistemas", icon: ClipboardList, onClick: () => setShowLeadForms(true) },
+            { label: "Sistemas de venda", icon: Store, onClick: () => setShowSales(true) },
+            { label: "Perfis e etapas", icon: Settings2, onClick: () => setShowSetup(true) },
+          ]} />
         )}
       </div>
 
@@ -182,16 +213,28 @@ export function ContactsPage({ fixedClientId }: { fixedClientId?: string } = {})
             </Alert>
           )}
 
-          <Card className="space-y-3 p-4">
-            <form className="flex flex-col gap-2 sm:flex-row" onSubmit={onSearch}>
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" aria-hidden />
-                <Input aria-label="Código da mensagem ou telefone" className="pl-9" placeholder="Código da mensagem (ref. K7Q2M9) ou telefone"
-                  value={query} onChange={(e) => { setQuery(e.target.value); if (!e.target.value) { setFound(null); setCreatingPhone(null); } }} />
+          {/* 25/11/2026: busca e filtros de etapa numa barra só, logo acima da lista */}
+          <Card className="space-y-3 p-3 sm:p-4" data-testid="contatos-barra">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <form className="flex min-w-0 flex-1 gap-2" onSubmit={onSearch}>
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" aria-hidden />
+                  <Input aria-label="Código da mensagem ou telefone" className="pl-9" placeholder="Código da mensagem (ref. K7Q2M9) ou telefone"
+                    value={query} onChange={(e) => { setQuery(e.target.value); if (!e.target.value) { setFound(null); setCreatingPhone(null); } }} />
+                </div>
+                <Button type="submit" loading={create.isPending}>Buscar</Button>
+              </form>
+              <div className="-mx-1 flex gap-1 overflow-x-auto px-1" role="tablist" aria-label="Etapa">
+                {[{ id: null as string | null, name: "Todos" }, ...stages].map((s) => (
+                  <button key={s.id ?? "todos"} type="button" role="tab" aria-selected={stageFilter === s.id}
+                    onClick={() => { setStageFilter(s.id); setFound(null); }}
+                    className={cn("shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium", stageFilter === s.id ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100")}>
+                    {s.name}
+                  </button>
+                ))}
               </div>
-              <Button type="submit" loading={create.isPending}>Buscar</Button>
-            </form>
-            <p className="text-xs text-slate-500">O telefone é cifrado aqui mesmo, antes de sair do aparelho. Nome e conversa nunca são guardados.</p>
+            </div>
+            <p className="text-xs text-slate-500">O telefone digitado é cifrado aqui mesmo, antes de sair do aparelho.</p>
             {searchError && <Alert tone="error">{searchError}</Alert>}
             {found && found.length === 0 && (
               <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700" data-testid="contact-not-found">
@@ -205,19 +248,9 @@ export function ContactsPage({ fixedClientId }: { fixedClientId?: string } = {})
             )}
           </Card>
 
-          <div className="flex flex-wrap gap-1" role="tablist" aria-label="Etapa">
-            {[{ id: null as string | null, name: "Todos" }, ...stages].map((s) => (
-              <button key={s.id ?? "todos"} type="button" role="tab" aria-selected={stageFilter === s.id}
-                onClick={() => { setStageFilter(s.id); setFound(null); }}
-                className={cn("rounded-lg px-3 py-1.5 text-sm font-medium", stageFilter === s.id ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100")}>
-                {s.name}
-              </button>
-            ))}
-          </div>
-
           {list.error && <Alert tone="error">{errorMessage(list.error)}</Alert>}
           {list.isLoading ? (
-            <div className="h-32 animate-pulse rounded-xl bg-slate-100" aria-label="Carregando contatos" />
+            <ListSkeleton label="Carregando contatos" />
           ) : rows.length === 0 && !found ? (
             <Alert tone="info">Nenhum contato ainda. Eles chegam sozinhos pelo site e pelo WhatsApp com código, ou busque um código/telefone acima.</Alert>
           ) : (
@@ -225,13 +258,15 @@ export function ContactsPage({ fixedClientId }: { fixedClientId?: string } = {})
               {rows.map((r) => {
                 const st = stageOf(r.stage_id);
                 const pf = profileOf(r.profile_id);
+                const pessoa = waPeople.data?.get(r.id);
                 return (
-                  <li key={r.id}>
+                  <li key={r.id} className="relative">
                     <button type="button" onClick={() => setOpenId(r.id)} data-testid="contact-row"
-                      className="w-full rounded-xl bg-white p-3 text-left text-sm shadow-sm ring-1 ring-slate-200 hover:ring-brand-400">
+                      className={cn("w-full rounded-xl bg-white p-3 text-left text-sm shadow-sm ring-1 ring-slate-200 hover:ring-brand-400", pessoa && clientId && "pb-10 sm:pb-3 sm:pr-40")}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-medium text-slate-900">
-                          Contato #{r.id} · {ORIGIN_LABELS[r.origin]}{r.ref_code ? ` (ref. ${r.ref_code})` : ""}
+                          {pessoa?.push_name ? <><span data-testid="contact-name">{pessoa.push_name}</span> <span className="font-normal text-slate-500">· Contato #{r.id}</span></> : <>Contato #{r.id}</>}
+                          {" · "}{ORIGIN_LABELS[r.origin]}{r.ref_code ? ` (ref. ${r.ref_code})` : ""}
                         </span>
                         <span className="flex flex-wrap gap-1">
                           {pf && <Badge tone="brand">{pf.name}</Badge>}
@@ -245,6 +280,12 @@ export function ContactsPage({ fixedClientId }: { fixedClientId?: string } = {})
                         {r.sales > 0 ? ` · ${r.sales} venda${r.sales === 1 ? "" : "s"}` : ""}
                       </p>
                     </button>
+                    {pessoa && clientId && (
+                      <Link to={conversationLink(clientId, { contact_id: r.id, phone_tail: null, push_name: pessoa.push_name })} data-testid="contact-open-conversation"
+                        className="absolute bottom-2 left-3 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50 sm:bottom-auto sm:left-auto sm:right-3 sm:top-1/2 sm:-translate-y-1/2">
+                        <MessageCircle className="size-3.5" aria-hidden /> Abrir conversa
+                      </Link>
+                    )}
                   </li>
                 );
               })}
@@ -365,6 +406,7 @@ function ContactModal({ contact: c, profiles, stages, canMark, canArchive, stage
   const history = useContactHistory(c.id);
   const save = useUpdateContact();
   const archive = useArchiveContact();
+  const unarchive = useUnarchiveContact();
   const [saleStage, setSaleStage] = useState<ContactStage | null>(null);
   const [value, setValue] = useState("");
   const [currency, setCurrency] = useState("BRL");
@@ -415,7 +457,7 @@ function ContactModal({ contact: c, profiles, stages, canMark, canArchive, stage
               <button key={s.id} type="button" disabled={!editable || save.isPending} aria-pressed={c.stage_id === s.id}
                 onClick={() => (s.kind === "ganha" ? setSaleStage(s) : mark({ stageId: s.id }))}
                 className={cn("rounded-lg px-3 py-2 text-sm font-medium ring-1 ring-inset",
-                  c.stage_id === s.id ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-200 hover:ring-blue-400 disabled:opacity-60")}>
+                  c.stage_id === s.id ? "bg-brand-600 text-white ring-brand-600" : "bg-white text-slate-700 ring-slate-200 hover:ring-blue-400 disabled:opacity-60")}>
                 {s.name}{s.meta_event ? " ★" : ""}
               </button>
             ))}
@@ -457,6 +499,7 @@ function ContactModal({ contact: c, profiles, stages, canMark, canArchive, stage
                 {h.kind === "etapa" && `Etapa: ${stageOf(h.stage_id)?.name ?? "—"}`}
                 {h.kind === "venda" && `Venda: ${h.value_micros != null && h.currency ? formatMoney(h.value_micros / 1_000_000, h.currency) : "—"}${h.order_id ? ` (pedido ${h.order_id})` : ""}`}
                 {h.kind === "arquivado" && "Arquivado"}
+                {h.kind === "desarquivado" && "Voltou para a lista (arquivamento desfeito)"}
                 {h.meta_event && <span className="text-emerald-700"> · evento para o Meta: {h.meta_event}</span>}
                 {h.meta_note && <span className="text-slate-400"> · {h.meta_note}</span>}
               </li>
@@ -466,8 +509,8 @@ function ContactModal({ contact: c, profiles, stages, canMark, canArchive, stage
 
         {canArchive && !c.archived && (
           <div className="flex justify-end">
-            <Button variant="ghost" className="text-xs" loading={archive.isPending} onClick={() => {
-              if (window.confirm("Arquivar este contato? Ele sai da lista de trabalho, mas o histórico continua guardado.")) archive.mutate(c.id, { onSuccess: onClose });
+            <Button variant="ghost" className="text-xs" loading={archive.isPending} onClick={async () => {
+              if ((await confirmar("Arquivar este contato? Ele sai da lista de trabalho, mas o histórico continua guardado."))) archive.mutate(c.id, { onSuccess: () => { toast.success("Contato arquivado. O histórico continua guardado.", { label: "Desfazer", onClick: () => unarchive.mutateAsync(c.id).then(() => toast.success("Contato de volta à lista.")).catch((e) => toast.error(errorMessage(e))) }); onClose(); } });
             }}>
               <Archive className="size-3.5" aria-hidden /> Arquivar
             </Button>

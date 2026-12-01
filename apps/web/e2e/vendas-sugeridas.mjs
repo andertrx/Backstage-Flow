@@ -24,7 +24,7 @@ function seed(db) {
   seed(db);
   await login(page, "/tracking?aba=sugestoes");
   await page.getByTestId("wa-suggestions").waitFor();
-  check((await page.getByTestId("tracking-panel-tab-sugestoes").innerText()).includes("(2)"), "a aba mostra quantas sugestões esperam");
+  check((await page.getByTestId("tracking-panel-tab-sugestoes").innerText()).includes("(2)") && page.url().includes("aba=conversas"), "?aba=sugestoes leva a Conversas, e o bloco mostra quantas sugestões esperam");
   check(await page.getByTestId("wa-suggestion").count() === 2, "lista as 2 sugestões pendentes");
   const txt = await page.getByTestId("wa-suggestions").innerText();
   check(txt.includes("João") && txt.includes("final 8888") && txt.includes("Loja Atacado") && txt.includes("comprovante do PIX") && txt.includes("Confiança alta"),
@@ -51,11 +51,18 @@ function seed(db) {
 
   // Decidir (de volta ao Painel)
   await page.getByTestId("tracking-section-painel").click();
-  await page.getByTestId("tracking-panel-tab-sugestoes").click();
-  await page.getByTestId("wa-suggestion").filter({ hasText: "João" }).getByRole("button", { name: "Houve venda" }).click();
+  // 25/11/2026: as sugestões ficam dentro de Conversas (bloco que abre e fecha)
+  await page.getByTestId("conversas-sugestoes").waitFor();
+  if (!(await page.getByTestId("wa-suggestions").isVisible())) await page.getByTestId("tracking-panel-tab-sugestoes").click();
+  await page.getByTestId("wa-suggestions").waitFor();
+  // 22/11/2026: o botão "Houve venda" saiu (só anotava a decisão e a venda não ia ao Pixel). Agora é "Marcar a venda" (abre a conversa) ou "Descartar".
+  check(await page.getByRole("button", { name: "Houve venda" }).count() === 0, "não existe mais o botão 'Houve venda' (era enganoso)");
+  const marcar = page.getByTestId("wa-suggestion").filter({ hasText: "João" }).getByTestId("wa-suggestion-mark");
+  check((await marcar.getAttribute("href")).includes("marcar=1") && (await marcar.innerText()).includes("Marcar a venda"), "o botão 'Marcar a venda' leva à conversa com a marcação aberta");
+  await page.getByTestId("wa-suggestion").filter({ hasText: "João" }).getByRole("button", { name: "Descartar" }).click();
   await page.getByText("Já decididas (1)").waitFor();
   const s1 = db.waSuggestions.find((x) => x.id === "s1");
-  check(s1 && s1.status === "confirmada" && s1.expires_at, "'Houve venda' guarda a decisão com prazo de 30 dias");
+  check(s1 && s1.status === "descartada" && s1.expires_at, "'Descartar' guarda a decisão com prazo de 30 dias");
   check(await page.getByTestId("wa-suggestion").count() === 2, "a decidida passa para a lista de decididas");
   await page.getByTestId("wa-suggestion").filter({ hasText: "Ana" }).getByRole("button", { name: "Descartar" }).click();
   await page.getByText("Já decididas (2)").waitFor();
@@ -64,6 +71,16 @@ function seed(db) {
   await page.getByTestId("wa-suggestion").filter({ hasText: "Ana" }).getByRole("button", { name: "Voltar para pendente" }).click();
   await page.getByText("Para conferir (1)").waitFor();
   check(db.waSuggestions.find((x) => x.push_name === "Ana").expires_at === null, "voltar para pendente tira o prazo");
+
+  // 01/12/2026: com o cliente escolhido, a faixa diz a situação da IA e do WhatsApp (ex.: WhatsApp desconectado).
+  db.whatsappConnections.push({ id: "w-sit", container_id: "t-cont", client_id: CLI, phone_number_id: "", waba_id: null, has_app_secret: false, enabled: true,
+    last_webhook_at: "2026-11-24T15:11:01Z", last_error_at: null, last_error_message: null, mode: "nao_oficial", display_phone: null, verified_name: null,
+    store_messages: true, store_ack_at: "2026-11-08T12:00:00Z", ai_suggest: true, gateway_state: "desconectado", excluded_at: null });
+  await page.goto(page.url().replace(/\?.*$/, "") + `?aba=conversas&cliente=${CLI}`);
+  await page.getByTestId("conversas-sugestoes-situacao").waitFor();
+  const situacao = await page.getByTestId("conversas-sugestoes-situacao").innerText();
+  check(situacao.includes("IA ligada") && situacao.includes("WhatsApp desconectado (última mensagem recebida em 24/11)") && situacao.includes("1 para conferir"),
+    `faixa mostra a situação: ${situacao}`);
   check(errors.length === 0, `sem erros no navegador (${errors.join(" | ")})`);
   await browser.close();
 }

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { DateRange } from "@backstage/shared";
+import { useScopeClientIds } from "@/features/dashboard/api.ts";
 import type { DashboardFilters } from "@/features/dashboard/filters.ts";
 import { FriendlyError, friendlyDbError } from "@/lib/errors.ts";
 import { supabase } from "@/lib/supabase.ts";
@@ -7,13 +8,16 @@ import { type PlatformId, type ReachScope, type StructureRow, summarizeStructure
 
 /** Campanhas, conjuntos/grupos e anúncios por status (o RLS decide o que entra). */
 export function usePlatformStructure(platform: PlatformId, f: DashboardFilters) {
+  // Sem cliente escolhido, não entra cliente encerrado (30/11/2026).
+  const scope = useScopeClientIds(false);
   return useQuery({
-    queryKey: ["platform", platform, "structure", f.clientId, f.accountId, f.campaignId],
+    queryKey: ["platform", platform, "structure", f.clientId, f.accountId, f.campaignId, scope.ids],
+    enabled: scope.ready,
     placeholderData: (prev) => prev,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("platform_structure", {
         p_platform: platform,
-        p_client_ids: f.clientId ? [f.clientId] : null,
+        p_client_ids: f.clientId ? [f.clientId] : scope.ids,
         p_ad_account_ids: f.accountId ? [f.accountId] : null,
         p_campaign_ids: f.campaignId ? [f.campaignId] : null,
       });

@@ -99,7 +99,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   "contacts.view": "Ver os contatos dos clientes (de onde veio, perfil, etapa e vendas)",
   "contacts.mark": "Marcar contatos: perfil (Lojista...), etapa e venda — o que vai ao Meta",
   "contacts.setup": "Configurar os perfis e as etapas dos contatos de cada cliente (e o que vai ao Meta)",
-  "ads.builder": "Usar o Criador de Anúncios (montar pedidos para o Claude criar anúncios no Meta)",
+  "ads.builder": "Usar a área Criar (rascunhos de campanha e esteira de criativos)",
 };
 
 /** Quais clientes cada papel enxerga (a regra que o banco aplica em toda consulta). */

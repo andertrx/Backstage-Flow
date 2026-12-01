@@ -4,7 +4,6 @@
  * do site (Etapa 27): as mesmas regras das funções do banco, em JavaScript.
  */
 import { handleOpsEnvios, seedOpsEnvios } from "./mockOpsEnvios.js";
-import { handleAdsBuilder, seedAdsBuilder } from "./mockAdsBuilder.js";
 import { handleCampaignBuilder, seedCampaignBuilder } from "./mockCampaignBuilder.js";
 import { handleWaGateway, seedWaGateway } from "./mockWaGateway.js";
 import { handleWaInstance, seedWaInstance } from "./mockWaInstance.js";
@@ -181,7 +180,6 @@ export function createMockDb({ role = "admin", userId = USER_ID, email = "ander@
     ...seedOpsTasks(),
     /** Envios semanais (Etapa 41). */
     ...seedOpsEnvios(),
-    ...seedAdsBuilder(),
     ...seedCampaignBuilder(),
     ...seedWaInstance(),
     ...seedWaGateway(),
@@ -738,8 +736,6 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
     if (url.includes("/rest/v1/ops_push_subscriptions")) {
       return res(200, db.pushSubs.filter((x) => x.user_id === userId).map(({ id, device, created_at, last_sent_at, last_error, disabled_at }) => ({ id, device, created_at, last_sent_at, last_error, disabled_at })));
     }
-    const adsBuilder = handleAdsBuilder({ db, url, parse, userId, role, res });
-    if (adsBuilder) return adsBuilder;
     const campaignBuilder = handleCampaignBuilder({ db, url, parse, userId, role, res });
     if (campaignBuilder) return campaignBuilder;
     const waInstance = handleWaInstance({ db, url, parse, role, res });
@@ -1469,6 +1465,14 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
           replaces_id: p.p_replaces_id ?? null, archived_at: null, created_at: now, created_by: userId });
         return res(200, id);
       }
+      if (fn === "monitor_rule_unarchive") {
+        if (!can("rules")) return err("42501", "Sem permissão para gerenciar as regras do monitoramento");
+        const r = db.monitorRules.find((x) => x.id === p.p_id);
+        if (!r || (r.client_id && !visible(r.client_id))) return err("22023", "Regra não encontrada");
+        if (!r.archived_at) return err("22023", "Esta regra já está ativa. Atualize a página.");
+        r.archived_at = null;
+        return res(204);
+      }
       if (fn === "monitor_rule_archive") {
         if (!can("rules")) return err("42501", "Sem permissão para gerenciar as regras do monitoramento");
         const r = db.monitorRules.find((x) => x.id === p.p_id);
@@ -1705,8 +1709,8 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
           contactLog(k, { kind: "venda", stage_id: st.id, value_micros: Math.round(p.p_value * 1e6), currency: p.p_currency, order_id: order,
             meta_event: st.meta_event && r !== "sem_site" ? st.meta_event : null });
         } else {
-          if (st.meta_event && !k.meta_sent.includes(st.meta_event)) { const q = send(st.meta_event); if (q !== "sem_site") k.meta_sent.push(st.meta_event); }
-          contactLog(k, { kind: "etapa", stage_id: st.id });
+          if (st.meta_event && !k.meta_sent.includes(st.meta_event)) { r = send(st.meta_event); if (r !== "sem_site") k.meta_sent.push(st.meta_event); }
+          contactLog(k, { kind: "etapa", stage_id: st.id, meta_event: r && r !== "sem_site" ? st.meta_event : null });
         }
         k.stage_id = st.id;
         Object.assign(out, { etapa: st.name, venda_meta: r });
@@ -1715,6 +1719,14 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       // Um pixel por cliente: o aviso "sem pixel" depende de o cliente ter um pixel ligado (com token) em algum recipiente.
       out.pixel_ok = db.trackingDestinations.some((d) => d.enabled && db.capiTokens[d.id] != null && db.trackingContainers.find((t) => t.id === d.container_id)?.client_id === k.client_id);
       return res(200, out);
+    }
+    if (url.includes("/rest/v1/rpc/contact_unarchive")) {
+      const k = db.contacts.find((x) => x.id === parse().p_id);
+      if (!k || role === "vendedor" || !canMarkContacts(k.client_id)) return res(403, { code: "42501", message: "Só a equipe da agência desarquiva contatos." });
+      if (!k.archived_at) return res(400, { code: "22023", message: "Este contato não está arquivado." });
+      k.archived_at = null;
+      contactLog(k, { kind: "desarquivado" });
+      return res(204);
     }
     if (url.includes("/rest/v1/rpc/contact_archive")) {
       const k = db.contacts.find((x) => x.id === parse().p_id);
@@ -1967,6 +1979,19 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       db.rpcCalls.push({ fn: url.includes("restore") ? "tracking_container_restore" : "tracking_container_exclude", id: k.id });
       return res(200, null);
     }
+    // 25/11/2026: mais um número de WhatsApp para o mesmo cliente (mesma regra do banco)
+    if (url.includes("/rest/v1/rpc/wa_novo_numero_container")) {
+      const p = parse();
+      if (!["admin", "gestor"].includes(role)) return res(403, { code: "42501", message: "Só administrador e gestor ligam o WhatsApp de um cliente." });
+      const tecnicos = db.trackingContainers.filter((t) => t.client_id === p.p_client && t.kind === "whatsapp");
+      const livre = tecnicos.find((t) => !db.whatsappConnections.some((w) => w.container_id === t.id));
+      if (livre) return res(200, livre.id);
+      if (tecnicos.length >= 10) return res(400, { code: "22023", message: "Limite de 10 números de WhatsApp por cliente." });
+      const k = { id: crypto.randomUUID(), client_id: p.p_client, name: `WhatsApp (número ${tecnicos.length + 1})`, public_key: "bf_" + "0".repeat(24), allowed_domains: [], status: "ativo",
+        test_mode: false, consent_mode: "nao_exigir", retention_days: 180, created_at: new Date().toISOString(), rules_version: null, kind: "whatsapp" };
+      db.trackingContainers.push(k);
+      return res(200, k.id);
+    }
     if (url.includes("/rest/v1/rpc/wa_sem_site_container")) {
       const p = parse();
       if (!["admin", "gestor"].includes(role)) return res(403, { code: "42501", message: "Só administrador e gestor ligam o WhatsApp de um cliente." });
@@ -2046,6 +2071,29 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       for (const x of db.whatsappConnections) if (x.client_id === w.client_id && x.mode === "nao_oficial") { x.enabled = false; x.last_webhook_at = null; }
       return res(200, { mensagens: n.mensagens, pessoas: n.pessoas, sugestoes: 0, conversas: n.conversas_apagar, conversas_com_venda_mantidas: n.conversas_com_venda_mantidas, conexoes_desligadas: 1 });
     }
+    // 26/11/2026 — apagar o histórico de um cliente (WhatsApp, site ou os dois): mesma regra do banco
+    if (url.includes("/rest/v1/rpc/tracking_historico_contagem") || url.includes("/rest/v1/rpc/tracking_historico_apagar")) {
+      const p = parse();
+      if (role !== "admin" || !db.clients.some((c) => c.id === p.p_client)) return res(403, { code: "42501", message: "Só o administrador apaga o histórico do cliente." });
+      const de = (lista) => (lista ?? []).filter((x) => x.client_id === p.p_client);
+      const wa = { mensagens: de(db.waMessages).length, pessoas: de(db.waPeople).length, sugestoes: de(db.waSuggestions).length,
+        conversas_apagar: de(db.whatsappConversations).filter((c) => !(c.sales > 0)).length, conversas_com_venda_mantidas: de(db.whatsappConversations).filter((c) => c.sales > 0).length };
+      const site = { eventos: de(db.trackingEvents).length, visitas: 0, visitantes: 0, origens: de(db.trackingTouchpoints).length, leads: de(db.trackingLeads).length,
+        cliques_whatsapp: de(db.whatsappClicks).length, envios_meta_registro: 0, fila_meta_pendente_mantida: 0 };
+      const mantidos = { contatos: de(db.contacts).length, vendas_registradas: 0 };
+      if (url.includes("tracking_historico_contagem")) return res(200, { whatsapp: wa, site, mantidos });
+      if (!["whatsapp", "site", "ambos"].includes(p.p_escopo)) return res(400, { code: "22023", message: "Escolha o que apagar: WhatsApp, site ou os dois." });
+      if (p.p_confirmar !== "APAGAR") return res(400, { code: "22023", message: "Confirmação inválida: digite APAGAR." });
+      db.historicoApagados ??= [];
+      db.historicoApagados.push({ client: p.p_client, escopo: p.p_escopo });
+      const sai = (lista) => (lista ?? []).filter((x) => x.client_id !== p.p_client);
+      if (p.p_escopo !== "site") { db.waMessages = sai(db.waMessages); db.waPeople = sai(db.waPeople); db.waSuggestions = sai(db.waSuggestions);
+        db.whatsappConversations = (db.whatsappConversations ?? []).filter((c) => c.client_id !== p.p_client || c.sales > 0); }
+      if (p.p_escopo !== "whatsapp") { db.trackingEvents = sai(db.trackingEvents); db.trackingTouchpoints = sai(db.trackingTouchpoints); db.trackingLeads = sai(db.trackingLeads); db.whatsappClicks = sai(db.whatsappClicks); }
+      return res(200, { escopo: p.p_escopo,
+        whatsapp: p.p_escopo === "site" ? { mensagens: 0, pessoas: 0, sugestoes: 0, conversas: 0 } : { mensagens: wa.mensagens, pessoas: wa.pessoas, sugestoes: wa.sugestoes, conversas: wa.conversas_apagar },
+        site: p.p_escopo === "whatsapp" ? { eventos: 0, visitas: 0, visitantes: 0, origens: 0, leads: 0, cliques_whatsapp: 0, envios_meta_registro: 0 } : { eventos: site.eventos, visitas: 0, visitantes: 0, origens: site.origens, leads: site.leads, cliques_whatsapp: site.cliques_whatsapp, envios_meta_registro: 0 } });
+    }
     if (url.includes("/rest/v1/rpc/wa_unofficial_limpar")) {
       const p = parse();
       const w = db.whatsappConnections.find((x) => x.id === p.p_id && x.mode === "nao_oficial");
@@ -2066,6 +2114,23 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       if (p.p_on && !(w.store_messages && w.store_ack_at)) return res(400, { code: "22023", message: "Ligue antes \"Guardar as conversas\" (e confirme o aviso): a IA só lê conversas guardadas." });
       w.ai_suggest = Boolean(p.p_on);
       return res(204);
+    }
+    // 25/11/2026: nome da conversa de cada contato (mesma regra de leitura das conversas; sem permissão, vazio).
+    if (url.includes("/rest/v1/rpc/contacts_wa_people")) {
+      const p = parse();
+      if (!canManageClient(p.p_client)) return res(200, []);
+      const out = [];
+      for (const k of db.contacts.filter((c) => c.client_id === p.p_client && !c.archived_at)) {
+        const w = db.waPeople.filter((x) => x.client_id === k.client_id && x.wa_hash && x.wa_hash === k.wa_hash).sort((a, b) => b.last_at.localeCompare(a.last_at))[0];
+        if (w) out.push({ contact_id: k.id, person_id: w.id, push_name: w.push_name });
+      }
+      return res(200, out);
+    }
+    // 25/11/2026: de qual número é cada pessoa (filtro "Número" nas Conversas)
+    if (url.includes("/rest/v1/rpc/wa_people_connections")) {
+      const p = parse();
+      if (!canManageClient(p.p_client)) return res(200, []);
+      return res(200, db.waPeople.filter((x) => x.client_id === p.p_client && x.connection_id).map((x) => ({ person_id: x.id, connection_id: x.connection_id })));
     }
     if (url.includes("/rest/v1/rpc/wa_conversations_list")) {
       const p = parse();
@@ -2278,7 +2343,7 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       }));
     }
 
-    // Páginas e Instagram das contas (Etapa 42.1: Criador de Anúncios)
+    // Páginas e Instagram das contas (usadas pelo Criar)
     if (url.includes("/rest/v1/ad_account_assets")) {
       const accountId = eqParam(url, "ad_account_id");
       return res(200, (db.adAccountAssets ?? []).filter((x) => !accountId || x.ad_account_id === accountId).sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "")));
@@ -2467,7 +2532,7 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
     // --- Sincronização
     if (url.includes("/rest/v1/rpc/sync_overview")) {
       db.rpcCalls.push({ fn: "sync_overview" });
-      const rows = db.adAccounts.filter((a) => !a.unlinked_at).map((a) => {
+      const rows = db.adAccounts.filter((a) => !a.unlinked_at && db.clients.find((c) => c.id === a.client_id)?.status !== "encerrado").map((a) => {
         const s = db.syncState[a.id] ?? {};
         const r = db.syncRuns.filter((x) => x.ad_account_id === a.id).sort((x, y) => y.started_at.localeCompare(x.started_at))[0];
         return {

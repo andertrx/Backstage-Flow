@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gruposRecolhidosPadrao, menuPorPapel, NAV_ITEMS, navGroupsFor, navItemForPath, navItemsFor } from "./navigation.ts";
+import { gruposRecolhidosPadrao, menuPorPapel, NAV_ITEMS, navGroupsFor, navItemForPath, navItemsFor, settingsTabsFor } from "./navigation.ts";
 
 const labels = (role: Parameters<typeof navItemsFor>[0]) => navItemsFor(role).map((i) => i.label);
 
@@ -8,11 +8,18 @@ describe("menu lateral", () => {
     expect(navItemsFor("admin")).toHaveLength(NAV_ITEMS.filter((i) => !i.hiddenFor?.includes("admin")).length);
   });
 
-  it("somente administrador vê Configurações", () => {
+  it("Configurações (unificada, 21/11): admin vê todas as abas; gestor e operador veem Sincronização (e Logs o gestor); equipe e cliente não veem", () => {
+    const abas = (role: Parameters<typeof navItemsFor>[0], ops?: string[]) => settingsTabsFor(role, ops).map((t) => t.label);
     expect(labels("admin")).toContain("Configurações");
-    for (const role of ["gestor", "operador", "visualizador", "equipe", "cliente"] as const) {
-      expect(labels(role)).not.toContain("Configurações");
-    }
+    expect(abas("admin")).toEqual(["Usuários", "Integrações", "Papéis e permissões", "Central", "Sincronização", "Logs"]);
+    expect(abas("gestor")).toEqual(["Sincronização", "Logs"]);
+    expect(abas("operador")).toEqual(["Sincronização"]);
+    expect(abas("equipe", ["ops.access"])).toEqual([]);
+    expect(abas("cliente")).toEqual([]);
+    expect(abas("gestor", ["ops.admin"])).toContain("Central");
+    expect(labels("equipe")).not.toContain("Configurações");
+    expect(labels("cliente")).not.toContain("Configurações");
+    for (const antigo of ["Sincronização", "Logs", "Configurações da Central"]) expect(labels("admin")).not.toContain(antigo);
   });
 
   it("cliente vê apenas o Dashboard", () => {
@@ -29,7 +36,7 @@ describe("menu lateral", () => {
 
   it("papel Equipe vê só Onboarding, Central de Operações, Notificações, Reuniões e (T5.6) Vendas sugeridas", () => {
     expect(labels("equipe")).toEqual(["Vendas sugeridas"]);
-    expect(navItemsFor("equipe", ["ops.access"]).map((i) => i.label)).toEqual(["Onboarding", "Central de Operações", "Notificações", "Reuniões", "Vendas sugeridas"]);
+    expect(navItemsFor("equipe", ["ops.access"]).map((i) => i.label)).toEqual(["Central de Operações", "Reuniões", "Onboarding", "Notificações", "Vendas sugeridas"]);
     for (const r of ["admin", "gestor", "operador", "visualizador"] as const) expect(labels(r)).not.toContain("Vendas sugeridas"); // esses veem na aba do Tracking
   });
 
@@ -38,29 +45,29 @@ describe("menu lateral", () => {
     expect(navItemsFor("vendedor", ["ops.access"]).map((i) => i.label)).toEqual([]);
   });
 
-  it("Criador de Anúncios: administrador, gestor e operador (Etapa 42)", () => {
-    for (const r of ["admin", "gestor", "operador"] as const) expect(labels(r)).toContain("Criador de Anúncios");
-    for (const r of ["visualizador", "equipe", "vendedor", "cliente"] as const) expect(labels(r)).not.toContain("Criador de Anúncios");
+  it("Contatos no menu (21/11): admin, gestor, operador e visualizador; o Vendedor continua sem menu (abre direto nos Contatos)", () => {
+    for (const r of ["admin", "gestor", "operador", "visualizador"] as const) expect(labels(r)).toContain("Contatos");
+    for (const r of ["equipe", "vendedor", "cliente"] as const) expect(labels(r)).not.toContain("Contatos");
+    expect(navItemForPath("/contatos")?.label).toBe("Contatos");
   });
 
-  it("Criar campanhas (Fase 35.2): mesmos papéis do Criador de Anúncios, logo depois de Campanhas", () => {
-    for (const r of ["admin", "gestor", "operador"] as const) expect(labels(r)).toContain("Criar campanhas");
-    for (const r of ["visualizador", "equipe", "vendedor", "cliente"] as const) expect(labels(r)).not.toContain("Criar campanhas");
+  it("Criar (21/11): junta os rascunhos de campanha e o Criador de Anúncios; administrador, gestor e operador; logo depois de Campanhas", () => {
+    for (const r of ["admin", "gestor", "operador"] as const) expect(labels(r)).toContain("Criar");
+    for (const r of ["visualizador", "equipe", "vendedor", "cliente"] as const) expect(labels(r)).not.toContain("Criar");
+    for (const antigo of ["Criar campanhas", "Criador de Anúncios"]) expect(labels("admin")).not.toContain(antigo);
     const nomes = NAV_ITEMS.map((i) => i.label);
-    expect(nomes.indexOf("Criar campanhas")).toBe(nomes.indexOf("Campanhas") + 1);
+    expect(nomes.indexOf("Criar")).toBe(nomes.indexOf("Campanhas") + 1);
+    expect(navItemForPath("/criar/anuncios")?.label).toBe("Criar");
+    expect(navItemForPath("/criar/campanhas/123")?.label).toBe("Criar");
   });
 
-  it("operador não vê Logs", () => {
-    expect(labels("operador")).not.toContain("Logs");
-    expect(labels("gestor")).toContain("Logs");
-  });
 });
 
 describe("grupos do menu", () => {
   it("a ordem do menu é a da Etapa 21 (Tracking entrou depois de Alertas na Etapa 34; Central de Operações depois de Visão geral na Etapa 36; Monitoramento antes de Alertas na Etapa 37; Inteligência de Resultados depois de Monitoramento na Etapa 39; Criador de Anúncios depois de Campanhas na Etapa 42; Reuniões, Comercial e Envios semanais depois da Central na 43.6/43.7)", () => {
     expect(NAV_ITEMS.map((i) => i.label)).toEqual([
-      "Dashboard", "Clientes", "Contas", "Painel", "Comercial", "Onboarding", "Central de Operações", "Notificações", "Reuniões", "Vendas sugeridas", "Envios semanais", "Configurações da Central", "Meta Ads", "Google Ads", "Campanhas", "Criar campanhas", "Criador de Anúncios",
-      "Relatórios", "Monitoramento", "Inteligência de Resultados", "Alertas", "Tracking", "Sincronização", "Logs", "Configurações",
+      "Dashboard", "Clientes", "Contas de anúncio", "Painel operacional", "Central de Operações", "Reuniões", "Onboarding", "Comercial", "Contatos", "Envios semanais", "Notificações", "Vendas sugeridas", "Meta Ads", "Google Ads", "Campanhas", "Criar",
+      "Relatórios", "Monitoramento", "Resultados", "Alertas", "Tracking", "Configurações",
     ]);
   });
 
@@ -91,13 +98,12 @@ describe("mapa do menu por papel (43.3)", () => {
     expect(equipe.central).toBe("com_permissao");
     expect(equipe.groups.flatMap((g) => g.items)).toEqual(["Vendas sugeridas"]);
   });
-  it("visualizador não vê Relatórios nem Criador de Anúncios; gestor vê Logs mas não Configurações", () => {
+  it("visualizador não vê Relatórios nem Criar; gestor vê Configurações (só as abas Sincronização e Logs)", () => {
     const vis = menuPorPapel("visualizador").groups.flatMap((g) => g.items);
     expect(vis).not.toContain("Relatórios");
-    expect(vis).not.toContain("Criador de Anúncios");
+    expect(vis).not.toContain("Criar");
     const gestor = menuPorPapel("gestor").groups.flatMap((g) => g.items);
-    expect(gestor).toContain("Logs");
-    expect(gestor).not.toContain("Configurações");
+    expect(gestor).toContain("Configurações");
   });
   it("vendedor e cliente nunca têm a Central", () => {
     expect(menuPorPapel("vendedor").central).toBe("nunca");
@@ -105,7 +111,7 @@ describe("mapa do menu por papel (43.3)", () => {
   });
   it("a ordem dos grupos do menu continua a mesma", () => {
     const grupos = menuPorPapel("admin").groups.map((g) => g.group);
-    expect(grupos).toEqual(["Visão geral", "Anúncios", "Análise", "Sistema"]);
+    expect(grupos).toEqual(["Visão geral", "Operações", "Anúncios", "Análise", "Sistema"]); // Operações aparece porque Contatos (21/11) não depende da permissão da Central
   });
 });
 

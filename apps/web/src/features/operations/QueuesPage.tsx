@@ -11,6 +11,7 @@ import { OpsModuleHeader } from "./OpsHeader.tsx";
 import { TaskCard } from "./TaskBits.tsx";
 import { useOpsTasks } from "./tasksApi.ts";
 import { TaskDetailHost, useOpenTask, useTasksContext } from "./tasksContext.tsx";
+import { ListSkeleton } from "@/components/ui/skeleton.tsx";
 
 /** Filas por setor: o trabalho de cada setor nas colunas dele (ex.: Design → Criativos pendentes). */
 export function QueuesPage() {
@@ -20,6 +21,7 @@ export function QueuesPage() {
   const move = useMoveQueue();
   const [picked, setPicked] = useState<string | null>(null);
   const activeSectors = ctx.sectors.filter((s) => s.status === "ativo");
+  // O quadro usa key={sectorId}: ao trocar de setor ele volta ao começo (senão ficava rolado e as primeiras colunas, com os cartões, sumiam à esquerda).
   const sectorId = picked ?? ctx.mySector ?? activeSectors[0]?.id ?? "";
   const tasks = useOpsTasks({ sector_id: sectorId }, Boolean(sectorId) && !ctx.loading);
   const today = opsToday();
@@ -49,13 +51,13 @@ export function QueuesPage() {
       </div>
       {ctx.error || tasks.error || columnsQ.error ? <Alert tone="error">{errorMessage(ctx.error ?? tasks.error ?? columnsQ.error)}</Alert> : null}
       {ctx.loading || tasks.isLoading || columnsQ.isLoading ? (
-        <div className="h-64 animate-pulse rounded-xl bg-slate-100" aria-label="Carregando" />
+        <ListSkeleton label="Carregando" rows={6} />
       ) : !sectorId ? (
         <Card className="p-8 text-center text-sm text-slate-500">Nenhum setor ativo.</Card>
       ) : cols.length === 0 ? (
-        <KanbanBoard tasks={list} statuses={ctx.statuses} sectors={ctx.sectors} today={today} canMove={canMove} onOpen={open} />
+        <KanbanBoard key={sectorId} tasks={list} statuses={ctx.statuses} sectors={ctx.sectors} today={today} canMove={canMove} onOpen={open} />
       ) : (
-        <DndBoard items={list} columns={boardColumns} getId={(t) => t.id} getLabel={(t) => `#${t.number}`} columnOf={columnOf}
+        <DndBoard key={sectorId} items={list} columns={boardColumns} getId={(t) => t.id} getLabel={(t) => `#${t.number}`} columnOf={columnOf}
           canDrag={() => canMove}
           onMove={async (t, to) => {
             const column = cols.find((c) => c.id === to);

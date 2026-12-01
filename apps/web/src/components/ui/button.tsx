@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 import { cn } from "@/lib/cn.ts";
 
 type Variant = "primary" | "secondary" | "subtle" | "ghost" | "danger";
@@ -7,7 +7,7 @@ type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
   primary: "bg-brand-600 text-white shadow-sm hover:bg-brand-700 hover:shadow-brand active:bg-brand-800 focus-visible:outline-brand-600",
-  secondary: "bg-white text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 hover:ring-slate-300 active:bg-slate-100",
+  secondary: "bg-white text-slate-700 shadow-xs ring-1 ring-inset ring-slate-200 hover:bg-slate-50 hover:ring-slate-300 active:bg-slate-100",
   subtle: "bg-brand-50 text-brand-700 hover:bg-brand-100 active:bg-brand-200",
   ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200",
   danger: "bg-red-600 text-white shadow-sm hover:bg-red-700 active:bg-red-800 focus-visible:outline-red-600",
@@ -25,6 +25,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
   loading?: boolean;
+  /** React 19: a referência passa como propriedade comum (ex.: dar foco no botão). */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 /**
@@ -37,7 +39,7 @@ export function Button({ variant = "primary", size = "md", loading, disabled, cl
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex items-center justify-center font-medium transition-all duration-150 active:scale-[0.98]",
+        "inline-flex items-center justify-center font-medium press",
         "focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:active:scale-100",
         sizes[size],
         variants[variant],

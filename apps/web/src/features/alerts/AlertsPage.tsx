@@ -34,6 +34,7 @@ import { useMyOpsPermissions } from "@/features/operations/api.ts";
 import { useUnreadNotifications } from "@/features/operations/notificationsApi.ts";
 import { AvisosCampanhas, AvisosTarefas } from "./AvisosAbas.tsx";
 import { type AlertRow, type AlertSituation, type RefreshAlertsResult, useAlerts, useMarkAllAlertsSeen, useRefreshAlerts, useSetAlertStatus, useUnseenAlertsCount } from "./api.ts";
+import { ListSkeleton } from "@/components/ui/skeleton.tsx";
 
 const SITUATIONS: { value: AlertSituation; label: string }[] = [
   { value: "abertos", label: "Abertos" },
@@ -180,7 +181,7 @@ function AlertasContas() {
       {error && <Alert tone="error">{errorMessage(error)}</Alert>}
 
       {isLoading ? (
-        <div className="h-32 animate-pulse rounded-xl bg-slate-100" aria-label="Carregando" />
+        <ListSkeleton label="Carregando" />
       ) : alerts.length === 0 ? (
         <Card className="flex flex-col items-center gap-2 p-10 text-center" data-testid="alerts-empty">
           <BellOff className="size-8 text-slate-300" aria-hidden />
@@ -305,7 +306,7 @@ export function AlertsPage() {
           <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} data-testid={`alert-tab-${a.id}`}
             onClick={() => updateParams((p) => { if (a.id === "contas") p.delete("aba"); else p.set("aba", a.id); return p; })}
             className={cn("inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold ring-1 ring-inset transition-colors",
-              aba === a.id ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-200 hover:bg-slate-50")}>
+              aba === a.id ? "bg-brand-600 text-white ring-brand-600" : "bg-white text-slate-700 ring-slate-200 hover:bg-slate-50")}>
             {a.label}
             {counts[a.id] > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white" data-testid={`alert-tab-count-${a.id}`}>{counts[a.id] > 99 ? "99+" : counts[a.id]}</span>}
           </button>

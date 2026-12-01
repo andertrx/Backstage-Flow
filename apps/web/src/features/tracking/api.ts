@@ -92,6 +92,19 @@ export function useWaSemSiteContainer() {
   });
 }
 
+/** 25/11/2026: mais um número de WhatsApp para o mesmo cliente (um recipiente técnico novo por número). */
+export function useWaNovoNumeroContainer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (clientId: string) => {
+      const { data, error } = await supabase.rpc("wa_novo_numero_container", { p_client: clientId });
+      if (error) throw new FriendlyError(readableDbError(error, "Não conseguimos preparar o novo número deste cliente."));
+      return data as string;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
 export function useTrackingOverview(from: string, to: string, enabled: boolean) {
   return useQuery({
     queryKey: [...KEY, "overview", from.slice(0, 13), to.slice(0, 13)],
@@ -478,6 +491,8 @@ export interface WhatsAppConnection {
   /** T5.38: instância deste cliente no servidor de WhatsApp e o último estado conhecido (QR Code por cliente). */
   instance_name?: string | null;
   gateway_state?: "conectado" | "desconectado" | "aguardando_leitura" | "erro" | "desconhecido" | null;
+  /** T5.38 fase C: desde quando está no estado atual (conectado ou não). */
+  health_since?: string | null;
 }
 
 export function useWhatsAppConnections(enabled: boolean) {
@@ -488,7 +503,7 @@ export function useWhatsAppConnections(enabled: boolean) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("tracking_whatsapp_connections")
-        .select("id, container_id, phone_number_id, waba_id, has_app_secret, enabled, last_webhook_at, last_error_at, last_error_message, mode, display_phone, verified_name, has_inbound_key, inbound_key_hint, store_messages, store_ack_at, ai_suggest, history_days, instance_name, gateway_state")
+        .select("id, container_id, phone_number_id, waba_id, has_app_secret, enabled, last_webhook_at, last_error_at, last_error_message, mode, display_phone, verified_name, has_inbound_key, inbound_key_hint, store_messages, store_ack_at, ai_suggest, history_days, instance_name, gateway_state, health_since")
         .is("excluded_at", null); // conexão excluída não aparece em lugar nenhum
       if (error) throw new FriendlyError(friendlyDbError(error, "Não conseguimos carregar as conexões do WhatsApp."));
       return data as WhatsAppConnection[];
@@ -970,6 +985,42 @@ export function useWaLimpar() {
   });
 }
 
+export type HistoricoEscopo = "whatsapp" | "site" | "ambos";
+export interface HistoricoContagem {
+  whatsapp: { mensagens: number; pessoas: number; sugestoes: number; conversas_apagar: number; conversas_com_venda_mantidas: number };
+  site: { eventos: number; visitas: number; visitantes: number; origens: number; leads: number; cliques_whatsapp: number; envios_meta_registro: number; fila_meta_pendente_mantida: number };
+  mantidos: { contatos: number; vendas_registradas: number };
+}
+export interface HistoricoApagado {
+  escopo: HistoricoEscopo;
+  whatsapp: { mensagens: number; pessoas: number; sugestoes: number; conversas: number };
+  site: { eventos: number; visitas: number; visitantes: number; origens: number; leads: number; cliques_whatsapp: number; envios_meta_registro: number };
+}
+
+/** 26/11/2026 — "Apagar histórico do cliente" (só administrador): quanto será apagado e o que fica. */
+export function useHistoricoContagem() {
+  return useMutation({
+    mutationFn: async (clientId: string) => {
+      const { data, error } = await supabase.rpc("tracking_historico_contagem", { p_client: clientId });
+      if (error) throw new FriendlyError(readableDbError(error, "Não conseguimos contar o histórico deste cliente."));
+      return data as HistoricoContagem;
+    },
+  });
+}
+
+/** Apaga o histórico do cliente (WhatsApp, site ou os dois), só com a palavra APAGAR. Mantém vendas, contatos e a fila pendente do Meta. */
+export function useHistoricoApagar() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { clientId: string; escopo: HistoricoEscopo; confirmar: string }) => {
+      const { data, error } = await supabase.rpc("tracking_historico_apagar", { p_client: input.clientId, p_escopo: input.escopo, p_confirmar: input.confirmar });
+      if (error) throw new FriendlyError(readableDbError(error, "Não conseguimos apagar o histórico."));
+      return data as HistoricoApagado;
+    },
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+}
+
 export interface WaApagarTudoContagem { mensagens: number; pessoas: number; sugestoes: number; conversas_apagar: number; conversas_com_venda_mantidas: number; conexoes: number }
 
 /** "Apagar tudo deste cliente": quanto será apagado (passo 1). Só administrador. */
@@ -1110,6 +1161,8 @@ export interface WaInstanceConnect {
   pairingCode?: string | null;
   /** Número (com 55 e DDD) para o qual o código foi gerado. */
   pairingNumber?: string | null;
+  /** Conferência do número no WhatsApp antes do código (27/11/2026). */
+  numberCheck?: "confirmado" | "nao_existe" | "indisponivel" | null;
   /** O servidor aceitou o aviso automático? Se não, as mensagens não chegam ao CRM. */
   webhookOk: boolean;
   message: string | null;

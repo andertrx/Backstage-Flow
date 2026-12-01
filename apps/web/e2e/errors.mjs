@@ -102,7 +102,8 @@ async function waitFor(fn, ms = 5000) {
   // No servidor de desenvolvimento o arquivo não tem o nome /assets/... (é /src/...), então
   // o padrão vale para os dois: o pedaço da página de Logs não carrega.
   await page.route(/LogsPage/, (route) => route.abort());
-  await page.getByRole("link", { name: "Logs" }).first().click();
+  await page.getByRole("link", { name: "Configurações", exact: true }).first().click();
+  await page.getByRole("navigation", { name: "Configurações" }).getByRole("link", { name: "Logs" }).click();
   await page.getByTestId("error-fallback").waitFor({ timeout: 8000 });
   const text = clean(await page.getByTestId("error-fallback").innerText());
   check(text.includes("O sistema foi atualizado") && (await page.getByRole("button", { name: "Recarregar a página" }).count()) === 1,

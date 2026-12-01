@@ -1,5 +1,5 @@
 import { can } from "@backstage/shared";
-import { MessageCircle, Radar, Settings2, Sparkles, Target, Wallet } from "lucide-react";
+import { ChevronDown, MessageCircle, Radar, Settings2, Sparkles, Target, Wallet } from "lucide-react";
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 import { Alert } from "@/components/ui/alert.tsx";
@@ -10,16 +10,20 @@ import { useActiveClients } from "@/features/clients/api.ts";
 import { ContactsPage } from "@/features/contacts/ContactsPage.tsx";
 import { cn } from "@/lib/cn.ts";
 import { useSearchParamsUpdater } from "@/lib/useSearchParamsUpdater.ts";
-import { useWaSuggestions } from "./api.ts";
+import { useTrackingContainers, useWaAiSettings, useWaSuggestions, useWhatsAppConnections } from "./api.ts";
+import { suggestionsStatus } from "./suggestionsStatus.ts";
 import { ConfigSection, SectionIndex } from "@/components/ui/section.tsx";
+import { ApagarHistoricoCard } from "./ApagarHistoricoCard.tsx";
 import { ConversationsPanel } from "./ConversationsPage.tsx";
 import { MarketingView } from "./MarketingView.tsx";
-import { WaAiCard } from "./SuggestionsSection.tsx";
+import { SuggestionsSection, WaAiCard } from "./SuggestionsSection.tsx";
 import { TrackingPage, type TrackingTab } from "./TrackingPage.tsx";
+import { WaQuedaAlerta } from "./WaQuedaAlerta.tsx";
 
-type PainelTab = "conversas" | "contatos" | "marketing" | "site" | "whatsapp" | "sugestoes";
+type PainelTab = "conversas" | "contatos" | "marketing" | "site" | "sugestoes";
 
-const SITE_PARTS: TrackingTab[] = ["resumo", "origens", "leads", "saude"];
+// 25/11/2026: os cliques e as conversas do WhatsApp viraram uma parte de "Site e origem" (a aba WhatsApp saiu do Painel).
+const SITE_PARTS: TrackingTab[] = ["resumo", "origens", "leads", "whatsapp", "saude"];
 
 /**
  * Tracking (T5.10): duas partes.
@@ -46,14 +50,31 @@ export function TrackingHub() {
     { id: "contatos", label: "Contatos e vendas", icon: Wallet, show: can(role, "contacts.view") },
     { id: "marketing", label: "Marketing", icon: Target, show: true },
     { id: "site", label: "Site e origem", icon: Radar, show: true },
-    { id: "whatsapp", label: "WhatsApp", icon: MessageCircle, show: true },
-    { id: "sugestoes", label: pending > 0 ? `Vendas sugeridas (${pending})` : "Vendas sugeridas", icon: Sparkles, show: can(role, "tracking.suggestions") },
+    // 25/11/2026: quem lê as conversas vê as vendas sugeridas dentro de Conversas; a aba própria fica só para quem não lê conversas.
+    { id: "sugestoes", label: pending > 0 ? `Vendas sugeridas (${pending})` : "Vendas sugeridas", icon: Sparkles, show: can(role, "tracking.suggestions") && !canConversations },
   ];
   const shown = tabs.filter((t) => t.show);
   const asked = params.get("aba");
   // Compatibilidade com endereços antigos (?aba=sites|origens|saude|leads vira Site e origem).
   const legacy = ["sites", "origens", "saude", "leads"].includes(asked ?? "") ? "site" : asked;
   const tab = shown.find((t) => t.id === legacy)?.id ?? shown.find((t) => t.id === "site")!.id;
+  const sugestoesNasConversas = canConversations && can(role, "tracking.suggestions");
+  // 01/12/2026: com um cliente escolhido, a faixa aparece sempre, com a situação da IA e do WhatsApp dele.
+  const containers = useTrackingContainers();
+  const conexoes = useWhatsAppConnections(sugestoesNasConversas && (containers.data ?? []).length > 0);
+  const aiSettings = useWaAiSettings(sugestoesNasConversas);
+  const clienteSugestoes = (suggestions.data ?? []).filter((x) => !clientId || x.client_id === clientId);
+  const situacao = clientId && sugestoesNasConversas
+    ? suggestionsStatus(
+      (conexoes.data ?? []).filter((w) => (containers.data ?? []).find((c) => c.id === w.container_id)?.client_id === clientId),
+      aiSettings.data, clienteSugestoes)
+    : null;
+
+  // 25/11/2026: endereços antigos das abas que saíram (?aba=whatsapp, ?aba=sugestoes) levam ao lugar novo.
+  useEffect(() => {
+    if (asked === "whatsapp") update((p) => { p.set("aba", "site"); p.set("sub", "whatsapp"); return p; });
+    else if (asked === "sugestoes" && canConversations) update((p) => { p.set("aba", "conversas"); p.set("sugestoes", "1"); return p; });
+  }, [asked, canConversations, update]);
 
   const set = (changes: Record<string, string | null>) =>
     update((p) => {
@@ -89,7 +110,7 @@ export function TrackingHub() {
           {([["painel", "Painel", Radar], ["config", "Configurações", Settings2]] as const).map(([id, label, Icon]) => (
             <button key={id} type="button" role="tab" aria-selected={section === id} data-testid={`tracking-section-${id}`}
               onClick={() => set({ secao: id === "painel" ? null : id, sub: null })}
-              className={cn("inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all",
+              className={cn("inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold press",
                 section === id ? "bg-gradient-to-br from-blue-600 to-sky-500 text-white shadow-[0_0_20px_rgba(37,99,235,0.35)]"
                   : "bg-white text-slate-600 ring-1 ring-inset ring-slate-200 hover:text-blue-700 hover:ring-blue-400")}>
               <Icon className="size-4" aria-hidden />{label}
@@ -109,9 +130,8 @@ export function TrackingHub() {
         <div className="space-y-8" data-testid="tracking-config">
           <SectionIndex items={[
             { id: "cfg-clientes", label: "Site e/ou WhatsApp" },
-            { id: "cfg-detalhes", label: "Detalhes por cliente" },
             { id: "cfg-link", label: "Ferramentas" },
-            ...(profile?.role === "admin" ? [{ id: "cfg-ia", label: "IA de vendas" }] : []),
+            ...(profile?.role === "admin" ? [{ id: "cfg-ia", label: "IA de vendas" }, { id: "cfg-historico", label: "Apagar histórico" }] : []),
           ]} />
           <TrackingPage clientId={clientId} tabs={["sites"]} />
           {profile?.role === "admin" && (
@@ -119,19 +139,45 @@ export function TrackingHub() {
               <WaAiCard />
             </ConfigSection>
           )}
+          {profile?.role === "admin" && (
+            <ConfigSection id="cfg-historico" title="Apagar histórico do cliente" description="Apaga o histórico de um cliente: só o WhatsApp, só o site ou os dois. Só administrador. Mostra quanto será apagado e só apaga com a palavra APAGAR.">
+              <ApagarHistoricoCard clientId={clientId} clientName={clients.find((c) => c.id === clientId)?.name ?? null} />
+            </ConfigSection>
+          )}
         </div>
       ) : (
         <>
+          <WaQuedaAlerta clientId={clientId} />
           <nav className="flex flex-wrap gap-2" aria-label="Abas do painel" data-testid="tracking-tabs">
             {shown.map(({ id, label, icon: Icon }) => (
               <button key={id} type="button" onClick={() => set({ aba: id === "site" ? null : id, sub: null })} aria-pressed={tab === id} data-testid={`tracking-panel-tab-${id}`}
-                className={cn("inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all",
+                className={cn("inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold press",
                   tab === id ? "bg-gradient-to-br from-blue-600 to-sky-500 text-white shadow-[0_0_20px_rgba(37,99,235,0.35)]"
                     : "bg-white text-slate-600 ring-1 ring-inset ring-slate-200 hover:text-blue-700 hover:ring-blue-400")}>
                 <Icon className="size-4" aria-hidden />{label}
               </button>
             ))}
           </nav>
+
+          {tab === "conversas" && sugestoesNasConversas && (clientId || clienteSugestoes.length > 0) && (
+            <details open={pending > 0 || params.get("sugestoes") === "1" || undefined} className="group rounded-xl bg-white ring-1 ring-slate-200" data-testid="conversas-sugestoes">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-3 text-sm font-semibold text-slate-900 hover:text-brand-700" data-testid="tracking-panel-tab-sugestoes">
+                <span className="flex items-center gap-2"><Sparkles className="size-4 text-brand-600" aria-hidden />
+                  Vendas sugeridas pela IA{(() => { const n = (suggestions.data ?? []).filter((x) => x.status === "pendente" && (!clientId || x.client_id === clientId)).length; return n > 0 ? ` (${n})` : ""; })()}
+                </span>
+                {situacao && (
+                  <span className={cn("ml-auto hidden min-w-0 truncate text-xs font-normal sm:block", situacao.blocked ? "text-amber-700" : "text-slate-500")} data-testid="conversas-sugestoes-situacao" title={situacao.parts.join(" · ")}>
+                    {situacao.parts.join(" · ")}
+                  </span>
+                )}
+                <ChevronDown className="size-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden />
+              </summary>
+              <div className="border-t border-slate-100 p-3">
+                {situacao && <p className={cn("mb-3 text-xs sm:hidden", situacao.blocked ? "text-amber-700" : "text-slate-500")}>{situacao.parts.join(" · ")}</p>}
+                <SuggestionsSection suggestions={clienteSugestoes} clientName={(id) => clients.find((c) => c.id === id)?.name ?? "Cliente"} />
+              </div>
+            </details>
+          )}
 
           {needsClient && !clientId ? (
             <Card className="p-6 text-sm text-slate-600" data-testid="tracking-pick-client">
@@ -146,7 +192,6 @@ export function TrackingHub() {
               {tab === "contatos" && clientId && <ContactsPage fixedClientId={clientId} />}
               {tab === "marketing" && <MarketingView clientId={clientId} />}
               {tab === "site" && <TrackingPage clientId={clientId} tabs={SITE_PARTS} />}
-              {tab === "whatsapp" && <TrackingPage clientId={clientId} tabs={["whatsapp"]} />}
               {tab === "sugestoes" && <TrackingPage clientId={clientId} tabs={["sugestoes"]} />}
             </>
           )}

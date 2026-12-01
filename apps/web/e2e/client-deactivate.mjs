@@ -29,8 +29,9 @@ const clean = (s) => s.replace(/ /g, " ").replace(/\s+/g, " ").trim();
   await login(page, `/clientes/${CLI}`);
   await page.getByTestId("client-deactivate").waitFor();
   let asked = "";
-  page.once("dialog", (d) => { asked = d.message(); d.accept(); });
   await page.getByTestId("client-deactivate").click();
+  asked = await page.getByTestId("confirm-dialog").innerText();
+  await page.getByTestId("confirm-ok").click();
   await page.getByTestId("client-deactivated").waitFor();
   check(asked.includes("Desativar Loja Que Saiu?") && asked.includes("Nada é apagado"), "pede confirmação explicando o que para");
   check(db.clients.find((c) => c.id === CLI).status === "encerrado", "cliente salvo como desativado");
@@ -55,6 +56,22 @@ const clean = (s) => s.replace(/ /g, " ").replace(/\s+/g, " ").trim();
   await page.getByRole("tab", { name: /Desativado/ }).click();
   await page.getByText("Loja Que Saiu").first().waitFor();
   check(true, "aba \"Desativado\" da lista de Clientes mostra o desativado");
+
+  // 30/11/2026: desativado sai também do Monitoramento (situação da coleta), Campanhas, Relatórios e Meta Ads
+  db.monitorAlerts.length = 0; // os alertas deste teste têm só os campos da desativação; a tela de Monitoramento precisa dos completos
+  await page.goto(`${BASE}/monitoramento`);
+  await page.locator("#coleta").waitFor();
+  await page.waitForTimeout(1500);
+  const monitorText = await page.locator("main").innerText();
+  check(!monitorText.includes("Conta Que Saiu") && !monitorText.includes("Loja Que Saiu"), "Monitoramento: o cliente desativado não aparece (situação da coleta)");
+  const lastCall = (fn) => db.rpcCalls.filter((c) => c.fn === fn).at(-1);
+  const semDesativado = (call) => Array.isArray(call?.p_client_ids) && !call.p_client_ids.includes(CLI) && call.p_client_ids.includes(OUTRO);
+  for (const [path, fn, label] of [["/campanhas", "campaign_table", "Campanhas"], ["/meta-ads", "platform_structure", "Meta Ads"]]) {
+    await page.goto(`${BASE}${path}`);
+    await page.waitForFunction((f) => true, fn);
+    await page.waitForTimeout(1200);
+    check(semDesativado(lastCall(fn)), `${label} em "Todos os clientes": não entra o cliente desativado (${JSON.stringify(lastCall(fn)?.p_client_ids)})`);
+  }
 
   // Contas: aba de ativas e aba de desativados
   await page.goto(`${BASE}/contas`);
@@ -84,8 +101,8 @@ const clean = (s) => s.replace(/ /g, " ").replace(/\s+/g, " ").trim();
 
   // Excluir: só aparece desativado; nome errado não deixa; nome certo some de tudo
   check(await page.getByTestId("client-exclude").count() === 0, "cliente ativo não tem o botão Excluir");
-  page.once("dialog", (d) => d.accept());
   await page.getByTestId("client-deactivate").click();
+  await page.getByTestId("confirm-ok").click();
   await page.getByTestId("client-exclude").click();
   await page.getByTestId("client-exclude-name").fill("Loja Errada");
   check(await page.getByTestId("client-exclude-confirm").isDisabled(), "nome errado: botão de excluir fica travado");
@@ -115,8 +132,8 @@ const clean = (s) => s.replace(/ /g, " ").replace(/\s+/g, " ").trim();
   await login(page, `/clientes/${CLI}`);
   await page.getByRole("heading", { name: "Loja Que Saiu" }).waitFor();
   await page.getByTestId("client-deactivate").waitFor();
-  page.once("dialog", (d) => d.accept());
   await page.getByTestId("client-deactivate").click();
+  await page.getByTestId("confirm-ok").click();
   await page.getByTestId("client-deactivated").waitFor();
   check(db.clients.find((c) => c.id === CLI).status === "encerrado", "gestor desativa o cliente");
   await page.getByTestId("client-reactivate").waitFor();

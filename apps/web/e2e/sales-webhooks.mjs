@@ -26,6 +26,7 @@ function seed(db) {
   await page.getByTestId("contact-row").first().waitFor();
   check((await page.getByTestId("contact-row").first().innerText()).includes("Sistema de vendas"), "contato criado pela venda aparece com a origem Sistema de vendas");
 
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
   await page.getByRole("button", { name: "Sistemas de venda" }).click();
   const modal = page.getByTestId("sales-systems");
   await modal.waitFor();
@@ -50,6 +51,7 @@ function seed(db) {
     last_received_at: new Date().toISOString(), last_result: "teste" });
   db.salesLog.push({ id: 1, webhook_id: w.id, client_id: CLI, received_at: new Date().toISOString(), result: "teste", reason: "Modo teste: conferido e não registrado.",
     order_id: "1050", value_micros: 297500000, currency: "BRL", contact_found: null });
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
   await page.getByRole("button", { name: "Sistemas de venda" }).click();
   await modal.waitFor();
   check(await page.getByTestId("sales-key").count() === 0 && (await modal.innerText()).includes(`••••${w.key_hint}`), "reaberto: a chave não aparece mais, só o final dela");
@@ -71,15 +73,16 @@ function seed(db) {
   check(w.test_mode === false, "desligar o modo teste passa a registrar as vendas");
 
   const oldKey = w.key;
-  page.once("dialog", (d) => d.accept());
   await modal.getByRole("button", { name: "Gerar nova chave" }).click();
+  await page.getByTestId("confirm-ok").click();
   await page.getByTestId("sales-key").waitFor();
   check(w.key !== oldKey && (await page.getByTestId("sales-key").innerText()).includes(w.key), "nova chave aparece uma vez e a antiga é trocada");
 
-  page.once("dialog", (d) => d.accept());
   await modal.getByRole("button", { name: "Arquivar" }).click();
+  await page.getByTestId("confirm-ok").click();
   await modal.getByText("Nenhum sistema de venda").waitFor();
   check(Boolean(w.archived_at) && db.salesWebhooks.length === 1, "arquivar tira da lista sem apagar");
+  check(await page.getByTestId("toast").filter({ hasText: "Sistema de venda arquivado" }).count() === 1, "aviso de retorno: Sistema de venda arquivado");
   check(errors.length === 0, `sem erros no navegador ${errors.join(" | ")}`);
   await browser.close();
 }

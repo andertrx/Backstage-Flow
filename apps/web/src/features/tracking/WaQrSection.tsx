@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Modal } from "@/components/ui/modal.tsx";
 import { errorMessage } from "@/lib/errors.ts";
 import { useWaInstanceConnect, useWaInstanceLogout, useWaInstanceStatus, type WaInstanceState, type WhatsAppConnection } from "./api.ts";
+import { confirmar } from "@/lib/confirmStore.ts";
 
 /** Só mostra imagem que venha como PNG/JPEG/WebP em base64 (nunca um endereço qualquer). */
 const SAFE_IMAGE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -22,6 +23,19 @@ export const WA_QR_LABEL: Record<WaInstanceState, { text: string; tone: "success
 const POLL_MS = 3000;
 /** Depois deste tempo esperando a leitura, a tela para de conferir sozinha (poupa o servidor); um botão retoma. */
 const POLL_MAX_MS = 6 * 60_000;
+/**
+ * 26/11/2026: o código por número vence no WhatsApp depois de poucos minutos (o prazo exato é do WhatsApp e não é informado ao CRM).
+ * Esta é uma ESTIMATIVA conservadora, só para avisar a pessoa na tela; quem decide se vale é o WhatsApp.
+ */
+export const CODE_TTL_MS = 120_000;
+/** Quantas vezes o código se renova sozinho ao vencer (depois, a pessoa decide: evita ficar gerando código para ninguém). */
+export const CODE_AUTO_MAX = 5;
+/** "1:40" a partir de milissegundos. */
+export function formatRestante(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
 /** O QR Code do WhatsApp vence em cerca de um minuto: pedimos um novo antes disso. */
 const REFRESH_MS = 50_000;
 
@@ -35,6 +49,18 @@ export function altBrPhone(input: string): string | null {
   if (rest.length === 8 && /^[6-9]/.test(rest)) return `${ddd}9${rest}`;
   if (rest.length === 9 && rest.startsWith("9")) return `${ddd}${rest.slice(1)}`;
   return null;
+}
+
+/**
+ * 26/11/2026: o código de pareamento só vale se o número for EXATAMENTE o do WhatsApp do chip. Celular do Brasil tem 9 dígitos depois do DDD
+ * (81 9 9839-8622), mas alguns cadastros vieram sem o 9 da frente (81 9839-8622) e o celular respondia "código incorreto".
+ * Devolve o número (só dígitos, sem o 55) com o 9 na frente quando faltar; qualquer outro número volta como veio.
+ */
+export function numeroComNove(input: string): string {
+  const d = input.replace(/\D/g, "");
+  const nacional = d.startsWith("55") && d.length === 12 ? d.slice(2) : d.length === 10 ? d : null;
+  if (nacional && /^[6-9]/.test(nacional.slice(2))) return `${nacional.slice(0, 2)}9${nacional.slice(2)}`;
+  return d.startsWith("55") && d.length === 13 ? d.slice(2) : d;
 }
 
 export type WaQrConnection = Pick<WhatsAppConnection, "id" | "display_phone" | "phone_number_id" | "instance_name" | "gateway_state">;
@@ -53,7 +79,10 @@ export function WaQrSection({ connection, autoStart = false }: { connection: WaQ
   const [qr, setQr] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [codeFor, setCodeFor] = useState<string | null>(null);
-  const [codeNumber, setCodeNumber] = useState<string>(connection.display_phone ?? connection.phone_number_id);
+  const [numberCheck, setNumberCheck] = useState<"confirmado" | "nao_existe" | "indisponivel" | null>(null);
+  const [codeAt, setCodeAt] = useState<number | null>(null);
+  const [agora, setAgora] = useState(() => Date.now());
+  const [codeNumber, setCodeNumber] = useState<string>(numeroComNove(connection.display_phone ?? connection.phone_number_id));
   const [tab, setTab] = useState<"qr" | "code">("qr");
   const [copied, setCopied] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -65,30 +94,39 @@ export function WaQrSection({ connection, autoStart = false }: { connection: WaQ
   const started = useRef(false);
   /** Só vale a resposta do pedido MAIS NOVO: um QR automático lento não pode apagar o código gerado depois, nem mostrar erro velho. */
   const reqSeq = useRef(0);
+  const autoCount = useRef(0);
+  const reqPending = useRef(false);
+  const [renovados, setRenovados] = useState(0);
   const waiting = state === "aguardando_leitura";
   const busy = connect.isPending || logout.isPending;
 
   const { mutateAsync: askQr } = connect;
   const { mutateAsync: checkStatus } = status;
 
-  async function start(kind: "qr" | "code" = "qr", numberOverride?: string) {
+  async function start(kind: "qr" | "code" = "qr", numberOverride?: string, auto = false) {
     mode.current = kind;
+    if (!auto) { autoCount.current = 0; setRenovados(0); }
     const my = ++reqSeq.current;
+    reqPending.current = true;
     setPaused(false);
     setError(null);
     setNotice(null);
     try {
       const r = await askQr({ connectionId: connection.id, ...(kind === "code" ? { number: numberOverride ?? codeNumber } : {}) });
       if (my !== reqSeq.current) return;
+      reqPending.current = false;
       setState(r.state);
       setQr(r.qr);
       setCode(r.pairingCode ?? null);
       setCodeFor(r.pairingNumber ?? null);
+      setNumberCheck(kind === "code" ? (r.numberCheck ?? null) : null);
+      setCodeAt(r.pairingCode ? Date.now() : null);
+      setAgora(Date.now());
       setWarn(r.message);
       qrAt.current = Date.now();
       if (r.state === "conectado") setNotice("WhatsApp conectado. As mensagens deste número já chegam ao CRM.");
     } catch (err) {
-      if (my === reqSeq.current) setError(errorMessage(err));
+      if (my === reqSeq.current) { reqPending.current = false; setError(errorMessage(err)); }
     }
   }
 
@@ -99,6 +137,24 @@ export function WaQrSection({ connection, autoStart = false }: { connection: WaQ
     void start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStart]);
+
+  // Contador do código: um relógio de 1 segundo só enquanto há um código na tela
+  useEffect(() => {
+    if (!code || codeAt === null) return;
+    const t = setInterval(() => setAgora(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [code, codeAt]);
+
+  // Código vencido (fim do contador): gera outro SOZINHO, com o mesmo número, até CODE_AUTO_MAX vezes.
+  // Se o pedido falhar, o código velho continua "vencido" e nada se repete em laço: o botão manual segue disponível.
+  const vencidoAgora = codeAt !== null && CODE_TTL_MS - (agora - codeAt) <= 0;
+  useEffect(() => {
+    if (!vencidoAgora || !waiting || mode.current !== "code" || autoCount.current >= CODE_AUTO_MAX || reqPending.current) return;
+    autoCount.current += 1;
+    setRenovados(autoCount.current);
+    void start("code", undefined, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vencidoAgora, waiting, codeAt]);
 
   // Enquanto espera a leitura: confere, UMA chamada de cada vez, e renova o QR só quando está para vencer.
   useEffect(() => {
@@ -120,7 +176,7 @@ export function WaQrSection({ connection, autoStart = false }: { connection: WaQ
           return;
         }
         // Só o QR se renova sozinho. O CÓDIGO nunca muda sozinho: quem decide é a pessoa ("Gerar outro código"),
-        // senão o cliente digitaria um código que já foi trocado.
+        // o código só é trocado ao vencer o contador (acima) ou quando a pessoa pede.
         if (mode.current === "qr" && Date.now() - qrAt.current > REFRESH_MS) {
           const mySeq = reqSeq.current;
           const q = await askQr({ connectionId: connection.id });
@@ -144,7 +200,7 @@ export function WaQrSection({ connection, autoStart = false }: { connection: WaQ
   }, [waiting, paused, connection.id, checkStatus, askQr]);
 
   async function doLogout() {
-    if (!window.confirm("Desconectar o WhatsApp deste cliente e apagar a conexão no servidor? A próxima conexão (de qualquer número) começa do zero. Contatos e conversas já guardados continuam no CRM.")) return;
+    if (!(await confirmar("Desconectar o WhatsApp deste cliente e apagar a conexão no servidor? A próxima conexão (de qualquer número) começa do zero. Contatos e conversas já guardados continuam no CRM."))) return;
     setError(null);
     try {
       await logout.mutateAsync(connection.id);
@@ -169,6 +225,8 @@ export function WaQrSection({ connection, autoStart = false }: { connection: WaQ
   }
 
   const safeQr = qr && SAFE_IMAGE.test(qr) ? qr : null;
+  const restante = codeAt !== null ? CODE_TTL_MS - (agora - codeAt) : null;
+  const vencido = restante !== null && restante <= 0;
   const hasInstance = Boolean(connection.instance_name) || state !== "desconhecido";
 
   return (
@@ -235,19 +293,33 @@ export function WaQrSection({ connection, autoStart = false }: { connection: WaQ
                 <Button loading={connect.isPending && mode.current === "code"} disabled={busy || codeNumber.replace(/\D/g, "").length < 10} onClick={() => void start("code")}>
                   <Smartphone className="size-4" aria-hidden /> {code ? "Gerar outro código" : "Gerar código"}
                 </Button>
-                {altBrPhone(codeNumber) && (
+                {numberCheck !== "confirmado" && altBrPhone(codeNumber) && (
                   <Button variant="secondary" disabled={busy} onClick={() => { const alt = altBrPhone(codeNumber)!; setCodeNumber(alt); void start("code", alt); }}>
                     Tentar {altBrPhone(codeNumber)!.replace(/\D/g, "").length === 11 ? "com o 9" : "sem o 9"}
                   </Button>
                 )}
               </div>
-              <p className="text-xs text-slate-500">O código só muda quando você pedir outro: dá tempo de passar para o cliente. Cada código novo apaga o anterior.</p>
+              <p className="text-xs text-slate-500">
+                Use o número <strong>exatamente como está no WhatsApp do chip</strong> (celular do Brasil: DDD + 9 dígitos, já colocamos o 9 da frente).
+                Quando há outro WhatsApp do CRM conectado, o sistema pergunta ao WhatsApp como o número está registrado (com ou sem o 9) e já gera o código certo.
+                Se não der para conferir, e o celular disser “código incorreto”, toque em <strong>Tentar sem o 9</strong>.
+              </p>
+              <p className="text-xs text-slate-500">Quando o tempo acabar, um código novo aparece sozinho (até 5 vezes). Cada código novo apaga o anterior: digite sempre o que está na tela.</p>
               {connect.isPending && mode.current === "code" && !code && <p className="text-xs text-slate-500">Gerando... o servidor de WhatsApp pode levar alguns segundos.</p>}
               {waiting && code && mode.current === "code" && (
                 <div className="space-y-2 rounded-xl bg-slate-50 p-4" data-testid="wa-qr-code">
                   <p className="text-xs text-slate-600">No celular do cliente: <strong>Configurações → Aparelhos conectados → Conectar um aparelho → Conectar com número de telefone</strong>, e digite:</p>
-                  <p className="font-mono text-2xl font-semibold tracking-widest text-slate-900" aria-label="Código de pareamento">{code}</p>
+                  <p className={`font-mono text-2xl font-semibold tracking-widest ${vencido ? "text-slate-400 line-through" : "text-slate-900"}`} aria-label="Código de pareamento">{code}</p>
+                  {restante !== null && (vencido ? (
+                    <Alert tone="warning"><span data-testid="wa-code-vencido">{renovados < CODE_AUTO_MAX && !error
+                      ? "Este código venceu. Gerando outro automaticamente..."
+                      : <>Este código venceu e o sistema já renovou {renovados} {renovados === 1 ? "vez" : "vezes"} sozinho. Toque em <strong>Gerar outro código</strong> quando o cliente estiver pronto para digitar.</>}</span></Alert>
+                  ) : (
+                    <p className="text-xs font-medium text-amber-700" data-testid="wa-code-restante">Vence em <strong className="tabular-nums">{formatRestante(restante)}</strong> (estimativa: o WhatsApp decide). Ao vencer, um código novo aparece sozinho{renovados > 0 ? ` (renovado ${renovados}x)` : ""}. Digite o que está na tela.</p>
+                  ))}
                   {codeFor && <p className="text-xs text-slate-500">Código gerado para o número <strong>{codeFor}</strong>. Ele precisa ser o do WhatsApp que está no celular.</p>}
+                  {numberCheck === "confirmado" && <p className="text-xs font-medium text-emerald-700" data-testid="wa-numero-confirmado">Número conferido no WhatsApp: é assim que ele está registrado. Não precisa testar com ou sem o 9.</p>}
+                  {numberCheck === "indisponivel" && <p className="text-xs text-slate-500" data-testid="wa-numero-nao-conferido">Não deu para conferir o número no WhatsApp agora (nenhum outro WhatsApp do CRM está conectado). Se o celular recusar, use “Tentar sem o 9”.</p>}
                   <Button variant="secondary" className="px-3 py-1.5 text-xs" onClick={() => void copyMessage()}>
                     <Copy className="size-3.5" aria-hidden /> {copied ? "Copiado!" : "Copiar mensagem para o cliente"}
                   </Button>
