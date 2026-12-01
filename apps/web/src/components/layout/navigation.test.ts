@@ -56,7 +56,11 @@ describe("menu lateral", () => {
     for (const r of ["visualizador", "equipe", "vendedor", "cliente"] as const) expect(labels(r)).not.toContain("Criar");
     for (const antigo of ["Criar campanhas", "Criador de Anúncios"]) expect(labels("admin")).not.toContain(antigo);
     const nomes = NAV_ITEMS.map((i) => i.label);
-    expect(nomes.indexOf("Criar")).toBe(nomes.indexOf("Campanhas") + 1);
+    // 01/12/2026 (aprovado pelo Ander): "Criativos ativos" entrou entre Campanhas e Criar.
+    expect(nomes.indexOf("Criativos ativos")).toBe(nomes.indexOf("Campanhas") + 1);
+    expect(nomes.indexOf("Criar")).toBe(nomes.indexOf("Criativos ativos") + 1);
+    for (const r of ["admin", "gestor", "operador"] as const) expect(labels(r)).toContain("Criativos ativos");
+    for (const r of ["visualizador", "equipe", "vendedor", "cliente"] as const) expect(labels(r)).not.toContain("Criativos ativos");
     expect(navItemForPath("/criar/anuncios")?.label).toBe("Criar");
     expect(navItemForPath("/criar/campanhas/123")?.label).toBe("Criar");
   });
@@ -66,7 +70,7 @@ describe("menu lateral", () => {
 describe("grupos do menu", () => {
   it("a ordem do menu é a da Etapa 21 (Tracking entrou depois de Alertas na Etapa 34; Central de Operações depois de Visão geral na Etapa 36; Monitoramento antes de Alertas na Etapa 37; Inteligência de Resultados depois de Monitoramento na Etapa 39; Criador de Anúncios depois de Campanhas na Etapa 42; Reuniões, Comercial e Envios semanais depois da Central na 43.6/43.7)", () => {
     expect(NAV_ITEMS.map((i) => i.label)).toEqual([
-      "Dashboard", "Clientes", "Contas de anúncio", "Painel operacional", "Central de Operações", "Reuniões", "Onboarding", "Comercial", "Contatos", "Envios semanais", "Notificações", "Vendas sugeridas", "Meta Ads", "Google Ads", "Campanhas", "Criar",
+      "Dashboard", "Clientes", "Contas de anúncio", "Painel operacional", "Central de Operações", "Reuniões", "Onboarding", "Comercial", "Contatos", "Envios semanais", "Notificações", "Vendas sugeridas", "Meta Ads", "Google Ads", "Campanhas", "Criativos ativos", "Criar",
       "Relatórios", "Monitoramento", "Resultados", "Alertas", "Tracking", "Configurações",
     ]);
   });

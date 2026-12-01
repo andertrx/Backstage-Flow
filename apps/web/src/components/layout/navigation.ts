@@ -61,7 +61,7 @@ export function settingsTabsFor(role: Role | null | undefined, opsPermissions?: 
 }
 
 /** Etapa 55.2: troque para true depois de publicar a função meta-builder com a ação "active_creatives". */
-export const CRIATIVOS_ATIVOS_NO_MENU = false;
+export const CRIATIVOS_ATIVOS_NO_MENU = true;
 
 /** Menu lateral, na ordem pedida na Etapa 21. */
 export const NAV_ITEMS: NavItem[] = [
