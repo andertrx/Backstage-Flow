@@ -14,6 +14,10 @@ const db = await mockSupabase(page, { role: "admin" });
 db.clients.push({ ...CLIENT });
 db.adAccounts.push({ ...ACCOUNT });
 db.campaigns.push({ id: "c5500000-0000-4000-8000-000000000001", ad_account_id: ACCOUNT.id, client_id: CLIENT.id, platform_id: "meta", external_id: "120250000000075", name: "STG | CP-7.5 | FORM | SITE | 02/09/2026", effective_status: "ACTIVE" });
+db.campaigns.push({ id: "c5500000-0000-4000-8000-000000000002", ad_account_id: ACCOUNT.id, client_id: CLIENT.id, platform_id: "meta", external_id: "120250000000076", name: "STG | CP-04.2 | FORM | SITE | 12/06/2026", effective_status: "PAUSED" });
+for (const [n, nome] of [[1, "CJ-01 | ATACADO"], [2, "CJ-02"], [3, "CJ-03"]]) {
+  db.adGroups.push({ id: `g5500000-0000-4000-8000-00000000000${n}`, campaign_id: "c5500000-0000-4000-8000-000000000001", ad_account_id: ACCOUNT.id, client_id: CLIENT.id, platform_id: "meta", external_id: `12025000000010${n}`, name: nome, effective_status: "ACTIVE" });
+}
 await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
 await login(page, "/criativos-ativos");
 await page.getByRole("heading", { name: "Criativos ativos", level: 1 }).waitFor();
@@ -35,6 +39,16 @@ await page.getByLabel("Campanha", { exact: true }).selectOption("120250000000075
 await page.waitForFunction(() => document.querySelector('[data-testid="ca-resumo"]'));
 await page.waitForTimeout(400);
 check(db.metaBuilder.activeCalls.at(-1).campaignId === "120250000000075", "escolher a campanha busca só nela");
+
+// 01/12: filtro de conjunto (na tela) e de situação da campanha
+await page.getByLabel("Conjunto de anúncios").selectOption("120250000000102");
+await page.waitForFunction(() => document.querySelector('[data-testid="ca-resumo"]')?.textContent?.startsWith("1 anúncio"));
+check(await page.getByTestId("ca-post").count() === 1 && (await page.getByTestId("ca-post").innerText()).includes("CJ-02"), "conjunto escolhido: só os anúncios dele");
+const camp = page.getByLabel("Campanha", { exact: true });
+check((await camp.locator("option").allInnerTexts()).every((o) => !o.includes("CP-04.2")), "Campanhas ativas: a pausada não aparece");
+await page.getByLabel("Situação da campanha").selectOption("desativadas");
+check((await camp.locator("option").allInnerTexts()).some((o) => o.includes("CP-04.2")) && !(await camp.locator("option").allInnerTexts()).some((o) => o.includes("CP-7.5")), "Campanhas desativadas: só a pausada");
+check(await page.getByText("Escolha a campanha desativada que você quer ver.").isVisible(), "desativadas: pede a campanha antes de buscar");
 check(errors.length === 0, `sem erros no console (${errors.join(" | ")})`);
 await browser.close();
 
