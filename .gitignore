@@ -17,3 +17,6 @@ supabase/.branches/
 
 # arquivos de sessao do Claude (nao vao para o repositorio)
 .claude/
+
+# HTML temporario da geracao do PDF de documentacao
+docs/documentacao/.documentacao.html

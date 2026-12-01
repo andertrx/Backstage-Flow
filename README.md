@@ -227,6 +227,12 @@ O projeto é construído em etapas. A documentação de cada etapa fica em [`doc
 - [Etapa 55 — Criativos ativos com o link do Instagram (teste e tela)](docs/etapa-55-criativos-ativos/55.2-TELA-CRIATIVOS-ATIVOS.md) ✅ 01/12
 - [Desativado sai de todas as telas do dia a dia (Monitoramento, Sincronização, Campanhas, Relatórios, Meta/Google Ads)](docs/CLIENTE-DESATIVADO.md#desativado-sai-de-todas-as-telas-do-dia-a-dia-30112026) ✅ 30/11
 
+## Documentação
+
+- **[Documentação do CRM (PDF e Markdown)](docs/documentacao/00-INDICE.md)** — visão geral do produto, mapa de todas as telas, papéis e permissões, arquitetura técnica, **passo a passo para conectar cada serviço externo**, o que é guardado e por quanto tempo, e as pendências em aberto.
+  - [PDF pronto para ler ou imprimir](docs/documentacao/Backstage-Flow-Documentacao.pdf) (55 páginas)
+  - Para regerar o PDF: `node scripts/gerar-pdf-documentacao.mjs`
+
 ## Estrutura
 
 ```
