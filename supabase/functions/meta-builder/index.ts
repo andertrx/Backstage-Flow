@@ -16,7 +16,8 @@ import { buildCampaignFields, fetchAccountLists, fetchIgMedia, fetchLeadForms, r
 import { MAX_BIG_VIDEO_BYTES, newUploadState, type UploadState, uploadStep } from "../_shared/platforms/meta/video-upload.ts";
 import { DriveClient, MAX_VIDEO_BYTES, parseDriveFolderId, VIDEO_MIMES } from "../_shared/google/drive.ts";
 import { parseServiceAccount, SheetsError } from "../_shared/google/sheets.ts";
-import { graphGet, graphPostRaw } from "../_shared/platforms/meta/client.ts";
+import { graphGet, graphGetAll, graphPostRaw } from "../_shared/platforms/meta/client.ts";
+import { fetchActiveCreatives, type MetaAdRow } from "../_shared/platforms/meta/active_creatives.ts";
 import { buildPlan, type ItemResult, runPublish } from "../_shared/platforms/meta/publish.ts";
 import { normalizeDraft } from "../../../packages/shared/src/campaign-builder/model.ts";
 import { esteiraPlan, esteiraPublishBlockers, esteiraTargets, esteiraToWebsite, platformGroups, isEsteira, normalizeEsteira, normalizeTracking } from "../../../packages/shared/src/campaign-builder/esteira.ts";
@@ -42,6 +43,8 @@ const schema = z.discriminatedUnion("action", [
   // Fase J.5 — copiar uma campanha que já existe (só leitura no Meta).
   // Fase J.4 — vídeo grande: avança o envio em partes de UM vídeo do Drive (a tela chama até terminar).
   z.object({ action: z.literal("video_upload_step"), draftId: id, fileId: z.string().regex(/^[A-Za-z0-9_-]{10,100}$/, "Arquivo inválido.") }),
+  // 55.2: anúncios ativos com o link do Instagram (só leitura). campaignId vazio = a conta toda.
+  z.object({ action: z.literal("active_creatives"), adAccountId: id, campaignId: z.string().regex(/^\d{5,30}$/, "Campanha inválida.").nullable() }),
   z.object({ action: z.literal("campaign_import"), adAccountId: id, campaignId: z.string().regex(/^\d{5,30}$/, "Campanha inválida.") }),
 ]);
 
@@ -444,6 +447,16 @@ Deno.serve(handle(async (req) => {
       error_message: next.errorMessage.slice(0, 500), updated_at: new Date().toISOString(),
     }).eq("id", up.id as string);
     return json(req, 200, { data: view(next, false) });
+  }
+
+  if (input.action === "active_creatives") {
+    const account = await loadAccount(req, input.adAccountId);
+    const token = await tokenFor(account.connection_id!);
+    const result = await fetchActiveCreatives({
+      getAll: (path, params) => graphGetAll<MetaAdRow>(path, params, token),
+      get: (path, params) => graphGet<Record<string, unknown>>(path, params, token),
+    }, account.external_id, input.campaignId);
+    return json(req, 200, { data: result });
   }
 
   if (input.action === "campaign_import") {

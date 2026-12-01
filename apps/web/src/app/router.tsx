@@ -44,6 +44,7 @@ const MonitoringPage = lazy(() => import("@/features/monitoring/MonitoringPage.t
 const ResultsPage = lazy(() => import("@/features/results/ResultsPage.tsx").then((m) => ({ default: m.ResultsPage })));
 const CampaignBuilderPage = lazy(() => import("@/features/campaign-builder/CampaignBuilderPage.tsx").then((m) => ({ default: m.CampaignBuilderPage })));
 const DraftEditorPage = lazy(() => import("@/features/campaign-builder/DraftEditorPage.tsx").then((m) => ({ default: m.DraftEditorPage })));
+const ActiveCreativesPage = lazy(() => import("@/features/active-creatives/ActiveCreativesPage.tsx").then((m) => ({ default: m.ActiveCreativesPage })));
 const EsteiraPage = lazy(() => import("@/features/campaign-builder/EsteiraPage.tsx").then((m) => ({ default: m.EsteiraPage })));
 const AlertsPage = lazy(() => import("@/features/alerts/AlertsPage.tsx").then((m) => ({ default: m.AlertsPage })));
 const OpsLayout = lazy(() => import("@/features/operations/OpsLayout.tsx").then((m) => ({ default: m.OpsLayout })));
@@ -193,6 +194,15 @@ export const router = createBrowserRouter([
           // O antigo Criador de Anúncios saiu em 30/11/2026: o endereço leva aos rascunhos.
           { path: "anuncios", element: <Navigate to="/criar/campanhas" replace /> },
         ],
+      },
+      // Etapa 55.2: anúncios ativos com o link do Instagram (mesma permissão da área Criar: admin, gestor, operador).
+      {
+        path: "criativos-ativos",
+        element: (
+          <RequirePermission permission="ads.builder">
+            <ActiveCreativesPage />
+          </RequirePermission>
+        ),
       },
       { path: "criar-campanhas", element: <RedirectKeep to="/criar/campanhas" /> },
       { path: "criar-campanhas/:id", element: <RedirectDraft /> },
