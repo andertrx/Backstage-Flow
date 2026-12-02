@@ -37,7 +37,7 @@ export function ContainerFormModal({ container, clients, onClose, onSaved }: {
       ? {
         client_id: container.client_id,
         name: container.name,
-        domains: container.allowed_domains.join("\n"),
+        domains: (container.allowed_paths?.length ? container.allowed_paths : container.allowed_domains).join("\n"),
         status: container.status,
         test_mode: container.test_mode,
         consent_mode: container.consent_mode,
@@ -79,8 +79,8 @@ export function ContainerFormModal({ container, clients, onClose, onSaved }: {
             {(id) => <Input id={id} value={values.name} onChange={(e) => set("name", e.target.value)} maxLength={80} placeholder="Ex.: Loja virtual" />}
           </Field>
         </div>
-        <Field label="Domínios autorizados *" hint="Um por linha. O domínio libera também os subdomínios (loja.com.br libera www.loja.com.br). Eventos de outros sites são recusados.">
-          {(id) => <Textarea id={id} value={values.domains} onChange={(e) => set("domains", e.target.value)} placeholder="loja.com.br" className="min-h-20" />}
+        <Field label="Endereço do site *" hint="Cole o link exato que vai ser rastreado, um por linha. Com caminho (tabelo.com.br/c/sualoja), só essa página e as de dentro dela contam; só o domínio (loja.com.br) vale o site inteiro, inclusive www. Eventos de outros endereços são ignorados.">
+          {(id) => <Textarea id={id} value={values.domains} onChange={(e) => set("domains", e.target.value)} placeholder={"loja.com.br\ntabelo.com.br/c/sualoja"} className="min-h-20" />}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Situação">
@@ -214,8 +214,8 @@ export function InstallModal({ container, pixelId = null, onClose }: { container
           <li><strong>Google Tag Manager:</strong> nova tag “HTML personalizado” com o código, disparando em “All Pages”.</li>
         </ul>
         <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
-          A chave <code>{container.public_key}</code> é pública (não é senha): ela só identifica o site. Eventos de domínios fora da lista
-          ({container.allowed_domains.join(", ")}) são recusados.
+          A chave <code>{container.public_key}</code> é pública (não é senha): ela só identifica o site. Eventos de fora do endereço cadastrado
+          ({(container.allowed_paths?.length ? container.allowed_paths : container.allowed_domains).join(", ")}) são ignorados.
         </p>
         <CopyBlock label="2. Parâmetros de URL dos anúncios do Meta (campo “Parâmetros de URL” do anúncio)" text={META_URL_PARAMS} />
         <CopyBlock label="3. Modelo de rastreamento do Google Ads (conta → Configurações → URL)" text={GOOGLE_TRACKING_TEMPLATE} />

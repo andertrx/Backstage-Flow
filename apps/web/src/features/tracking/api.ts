@@ -10,6 +10,8 @@ export interface TrackingContainer {
   name: string;
   public_key: string;
   allowed_domains: string[];
+  /** 02/12/2026: endereços exatos ("dominio/caminho" ou só "dominio"); vazio = o domínio inteiro. */
+  allowed_paths?: string[];
   status: ContainerStatus;
   test_mode: boolean;
   consent_mode: ConsentMode;
@@ -70,7 +72,7 @@ export function useTrackingContainers() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("tracking_containers")
-        .select("id, client_id, name, public_key, allowed_domains, status, test_mode, consent_mode, retention_days, created_at, rules_version, kind, excluded_at, clients(name)")
+        .select("id, client_id, name, public_key, allowed_domains, allowed_paths, status, test_mode, consent_mode, retention_days, created_at, rules_version, kind, excluded_at, clients(name)")
         .order("created_at", { ascending: true });
       if (error) throw new FriendlyError(friendlyDbError(error, "Não conseguimos carregar os containers de tracking."));
       return data as unknown as TrackingContainer[];

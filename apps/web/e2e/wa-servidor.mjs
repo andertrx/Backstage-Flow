@@ -221,7 +221,7 @@ function seed(db, official = false) {
   // 2) só site: sem WhatsApp
   await linha("Loja Só Site").getByRole("button", { name: /Adicionar site/ }).click();
   const form = page.getByRole("dialog").last();
-  await form.getByLabel(/Domínios autorizados/).fill("lojasosite.com.br");
+  await form.getByLabel(/Endereço do site/).fill("lojasosite.com.br");
   await form.getByLabel("Nome do site *").fill("lojasosite.com.br").catch(() => {});
   await form.getByRole("button", { name: /Salvar|Criar/ }).click();
   await page.waitForFunction(() => document.body.textContent.includes("lojasosite.com.br"));

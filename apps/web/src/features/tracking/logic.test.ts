@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { siteReadiness, attributionMetrics, type AttributionRowInput, capiStatus, qualityReport, summarizeByChannel, validateWaIds, waConnectionStatus, normalizeWaCode, parseMoneyInput, emptyContainerForm, installSnippet, installSnippetWithOptions, parseContainerForm, parseDomains, periodRange, summarizeConversions, marketingCampaigns, marketingTotals, marketingOrigins, mergeJourneySummaries, siteRecemCriado, usoRecente } from "./logic.ts";
+import { siteReadiness, attributionMetrics, type AttributionRowInput, capiStatus, qualityReport, summarizeByChannel, validateWaIds, waConnectionStatus, normalizeWaCode, parseMoneyInput, emptyContainerForm, installSnippet, installSnippetWithOptions, parseContainerForm, parseDomains, parseSites, periodRange, summarizeConversions, marketingCampaigns, marketingTotals, marketingOrigins, mergeJourneySummaries, siteRecemCriado, usoRecente } from "./logic.ts";
 
 describe("domínios autorizados", () => {
   it("aceita um por linha, limpa o endereço e tira repetidos", () => {
@@ -10,17 +10,27 @@ describe("domínios autorizados", () => {
   });
 });
 
+describe("endereço exato do site (02/12/2026)", () => {
+  it("guarda o link com o caminho, sem https, sem / no fim e sem parâmetros", () => {
+    expect(parseSites("https://tabelo.com.br/c/prataeperola/?utm=1\nloja.com.br\nhttps://www.Loja.com.br/")).toEqual({
+      domains: ["tabelo.com.br", "loja.com.br", "www.loja.com.br"],
+      paths: ["tabelo.com.br/c/prataeperola", "loja.com.br", "www.loja.com.br"],
+      invalid: [],
+    });
+  });
+});
+
 describe("formulário do container", () => {
   const ok = { ...emptyContainerForm, client_id: "c1", name: "Loja", domains: "loja.com.br" };
   it("monta o que vai para o banco", () => {
     expect(parseContainerForm(ok)).toEqual({
-      data: { client_id: "c1", name: "Loja", allowed_domains: ["loja.com.br"], status: "ativo", test_mode: true, consent_mode: "nao_exigir", retention_days: 180 },
+      data: { client_id: "c1", name: "Loja", allowed_domains: ["loja.com.br"], allowed_paths: ["loja.com.br"], status: "ativo", test_mode: true, consent_mode: "nao_exigir", retention_days: 180 },
     });
   });
   it("explica o erro em português", () => {
     expect(parseContainerForm({ ...ok, client_id: "" })).toEqual({ error: "Escolha o cliente." });
-    expect(parseContainerForm({ ...ok, domains: "" })).toMatchObject({ error: expect.stringContaining("pelo menos um domínio") });
-    expect(parseContainerForm({ ...ok, domains: "não é" })).toMatchObject({ error: expect.stringContaining("Domínio inválido") });
+    expect(parseContainerForm({ ...ok, domains: "" })).toMatchObject({ error: expect.stringContaining("pelo menos um endereço") });
+    expect(parseContainerForm({ ...ok, domains: "não é" })).toMatchObject({ error: expect.stringContaining("Endereço inválido") });
   });
 });
 
