@@ -12,7 +12,8 @@ import { AppError, handle, json } from "../_shared/http.ts";
 import { recordError } from "../_shared/errorlog.ts";
 import { askClaude, type BatchConversation, MAX_CONVERSATIONS, parseVerdict, renderConversation } from "./logic.ts";
 
-const schema = z.object({ action: z.literal("run") });
+// 02/12/2026: clientId + runId = análise na hora de UM cliente (botão "Analisar conversas agora"); sem eles = rodada das 3h (todos).
+const schema = z.object({ action: z.literal("run"), clientId: z.guid().optional(), runId: z.guid().optional() });
 
 Deno.serve(handle(async (req) => {
   const db = adminClient();
@@ -21,12 +22,25 @@ Deno.serve(handle(async (req) => {
   const { data: ok } = await db.rpc("sync_cron_secret_ok", { p_secret: req.headers.get("x-cron-secret") ?? "" });
   if (!ok) throw new AppError(401, "UNAUTHENTICATED", "Acesso negado.");
 
-  const { data: cfg } = await db.from("wa_ai_settings").select("enabled, has_key, model").eq("id", true).maybeSingle();
-  if (!cfg?.enabled || !cfg.has_key) return json(req, 200, { data: { analisadas: 0, motivo: "desligada" } });
-  const { data: apiKey } = await db.rpc("wa_ai_key_get");
-  if (!apiKey) return json(req, 200, { data: { analisadas: 0, motivo: "sem_chave" } });
+  const { clientId, runId } = parsed.data;
+  const manual = !!(clientId && runId);
+  const done = async (r: { analisadas: number; sugestoes: number; erro: string | null }) => {
+    if (manual) await db.rpc("wa_ai_manual_done", { p_run: runId, p: { analisadas: r.analisadas, sugestoes: r.sugestoes, erro: r.erro ?? "" } });
+  };
 
-  const { data: batch, error } = await db.rpc("wa_ai_batch", { p_hours: 24 });
+  const { data: cfg } = await db.from("wa_ai_settings").select("enabled, has_key, model").eq("id", true).maybeSingle();
+  if (!cfg?.enabled || !cfg.has_key) {
+    await done({ analisadas: 0, sugestoes: 0, erro: "A IA de vendas está desligada." });
+    return json(req, 200, { data: { analisadas: 0, motivo: "desligada" } });
+  }
+  const { data: apiKey } = await db.rpc("wa_ai_key_get");
+  if (!apiKey) {
+    await done({ analisadas: 0, sugestoes: 0, erro: "A IA de vendas está sem chave." });
+    return json(req, 200, { data: { analisadas: 0, motivo: "sem_chave" } });
+  }
+
+  const { data: batch, error } = await db.rpc("wa_ai_batch", manual ? { p_hours: 24, p_client: clientId } : { p_hours: 24 });
+  if (error) await done({ analisadas: 0, sugestoes: 0, erro: "Não conseguimos ler as conversas do dia." });
   if (error) throw new AppError(500, "DB_ERROR", "Não conseguimos ler as conversas do dia.", error);
   const list = ((batch ?? []) as BatchConversation[]).slice(0, MAX_CONVERSATIONS);
 
@@ -51,6 +65,8 @@ Deno.serve(handle(async (req) => {
     }
     if (r === "criada") sugestoes++;
   }
-  await db.rpc("wa_ai_report", { p: { ok: !falha, count: sugestoes, error: falha } });
+  // A situação geral da IA (Configurações) só muda com a rodada das 3h.
+  if (manual) await done({ analisadas, sugestoes, erro: falha });
+  else await db.rpc("wa_ai_report", { p: { ok: !falha, count: sugestoes, error: falha } });
   return json(req, 200, { data: { analisadas, sugestoes, falha } });
 }, "wa-ai"));

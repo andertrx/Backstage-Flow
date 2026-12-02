@@ -1224,3 +1224,59 @@ export function useWaClientCard(clientId: string | undefined) {
     },
   });
 }
+
+// ---------------------------------------------------------------- 02/12/2026: análise da IA na hora (um cliente)
+export interface WaAiManualRun {
+  id: string;
+  client_id: string;
+  requested_at: string;
+  status: "rodando" | "concluida" | "falhou";
+  analisadas: number | null;
+  sugestoes: number | null;
+  erro: string | null;
+  finished_at: string | null;
+}
+
+/** Última análise manual do cliente; atualiza sozinha enquanto está rodando. */
+export function useWaAiLastRun(clientId: string | null) {
+  return useQuery({
+    queryKey: [...KEY, "wa-ai-manual", clientId],
+    enabled: !!clientId,
+    refetchInterval: (q) => {
+      const r = q.state.data as WaAiManualRun | null | undefined;
+      return r?.status === "rodando" && Date.now() - new Date(r.requested_at).getTime() < 5 * 60_000 ? 3000 : false;
+    },
+    queryFn: async () => {
+      const { data, error } = await supabase.from("wa_ai_manual_runs")
+        .select("id, client_id, requested_at, status, analisadas, sugestoes, erro, finished_at")
+        .eq("client_id", clientId!).order("requested_at", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw new FriendlyError(friendlyDbError(error, "Não conseguimos ler a última análise."));
+      return (data ?? null) as WaAiManualRun | null;
+    },
+  });
+}
+
+/** Clientes em que a pessoa pode pedir a análise na hora (o banco confere papel, AM e WhatsApp com a IA ligada). */
+export function useWaAiRunClients(enabled = true) {
+  return useQuery({
+    queryKey: [...KEY, "wa-ai-run-clients"],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("wa_ai_run_clients");
+      if (error) throw new FriendlyError(friendlyDbError(error, "Não conseguimos carregar os clientes."));
+      return (data ?? []) as { client_id: string; client_name: string }[];
+    },
+  });
+}
+
+export function useWaAiRunNow() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (clientId: string) => {
+      const { data, error } = await supabase.rpc("wa_ai_run_now", { p_client: clientId });
+      if (error) throw new FriendlyError(error.code === "22023" || error.code === "42501" ? error.message : friendlyDbError(error, "Não conseguimos pedir a análise."));
+      return data as string;
+    },
+    onSettled: (_d, _e, clientId) => queryClient.invalidateQueries({ queryKey: [...KEY, "wa-ai-manual", clientId] }),
+  });
+}

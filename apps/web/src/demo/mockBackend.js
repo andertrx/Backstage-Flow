@@ -2207,6 +2207,28 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       if (role !== "admin") return res(200, []);
       return res(200, [db.waAiSettings]);
     }
+    // 02/12/2026: análise da IA na hora (mesmas regras de private.wa_ai_run_now_impl). O simulador termina na hora.
+    // Clientes com o botão: admin/gestor veem todos com a IA ligada; Equipe só os de que é AM (db.waAiAmClients).
+    if (url.includes("/rest/v1/rpc/wa_ai_run_clients")) {
+      const ok = (cid) => ["admin", "gestor"].includes(role) || (db.waAiAmClients ?? []).includes(cid);
+      const ids = [...new Set((db.whatsappConnections ?? []).filter((w) => !w.excluded_at && w.enabled && w.store_messages && w.store_ack_at && w.ai_suggest && ok(w.client_id)).map((w) => w.client_id))];
+      return res(200, ids.map((id) => ({ client_id: id, client_name: db.clients.find((c) => c.id === id)?.name ?? "Cliente" })));
+    }
+    if (url.includes("/rest/v1/rpc/wa_ai_run_now")) {
+      const p = parse();
+      if (!["admin", "gestor"].includes(role) && !(db.waAiAmClients ?? []).includes(p.p_client)) return res(403, { code: "42501", message: "Só administrador, gestor ou o Account Manager do cliente podem pedir a análise." });
+      db.waAiRuns ??= [];
+      const last = db.waAiRuns.filter((x) => x.client_id === p.p_client).at(-1);
+      if (last && Date.now() - new Date(last.requested_at).getTime() < 10 * 60_000) return res(400, { code: "22023", message: "A IA já analisou este cliente há pouco. Tente de novo em 10 min." });
+      const id = `run-${db.waAiRuns.length + 1}`;
+      db.waAiRuns.push({ id, client_id: p.p_client, requested_at: new Date().toISOString(), status: "concluida", analisadas: 5, sugestoes: 1, erro: null, finished_at: new Date().toISOString() });
+      return res(200, id);
+    }
+    if (url.includes("/rest/v1/wa_ai_manual_runs")) {
+      const cid = new URL(url).searchParams.get("client_id")?.replace(/^eq\./, "");
+      const list = (db.waAiRuns ?? []).filter((x) => x.client_id === cid).sort((x, y) => y.requested_at.localeCompare(x.requested_at));
+      return res(200, list.length ? list[0] : null);
+    }
     if (url.includes("/rest/v1/rpc/wa_suggestion_decide")) {
       const p = parse();
       const sg = db.waSuggestions.find((x) => x.id === p.p_id);

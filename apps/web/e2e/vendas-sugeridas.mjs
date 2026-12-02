@@ -81,6 +81,22 @@ function seed(db) {
   const situacao = await page.getByTestId("conversas-sugestoes-situacao").innerText();
   check(situacao.includes("IA ligada") && situacao.includes("WhatsApp desconectado (última mensagem recebida em 24/11)") && situacao.includes("1 para conferir"),
     `faixa mostra a situação: ${situacao}`);
+
+  // 02/12/2026: análise da IA na hora para o cliente escolhido
+  await page.getByTestId("wa-ai-agora").waitFor();
+  check((await page.getByTestId("wa-ai-agora").innerText()).includes("A IA analisa sozinha toda madrugada"), "botão de análise na hora aparece com o cliente escolhido");
+  await page.getByTestId("wa-ai-agora-botao").click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="wa-ai-agora"]')?.textContent?.includes("5 conversa(s) lida(s)"));
+  check((await page.getByTestId("wa-ai-agora").innerText()).includes("1 possível(is) venda(s)"), "mostra o resultado da análise");
+  await page.getByTestId("wa-ai-agora").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "../../docs/etapa-34-tracking/T5.43-analisar-agora.png" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByTestId("wa-ai-agora").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "../../docs/etapa-34-tracking/T5.43-analisar-agora-celular.png" });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByTestId("wa-ai-agora-botao").click();
+  await page.getByText("A IA já analisou este cliente há pouco", { exact: false }).first().waitFor();
+  check(db.waAiRuns.length === 1, "no máximo 1 análise a cada 10 minutos por cliente");
   check(errors.length === 0, `sem erros no navegador (${errors.join(" | ")})`);
   await browser.close();
 }
@@ -114,9 +130,27 @@ function seed(db) {
   await page.getByTestId("wa-suggestion").filter({ hasText: "João" }).getByRole("button", { name: "Descartar" }).click();
   await page.getByText("Já decididas (1)").waitFor();
   check(db.waSuggestions.filter((x) => x.status === "descartada").length === 1, "equipe consegue decidir");
+  check(await page.getByTestId("wa-ai-agora").count() === 0, "sem ser AM de cliente com a IA ligada, a equipe não vê o botão de análise");
   await page.goto(`${page.url().split("/vendas-sugeridas")[0]}/tracking`);
   await page.waitForTimeout(800);
   check(!page.url().includes("/tracking") || await page.getByTestId("container-card").count() === 0, "equipe continua sem abrir o Tracking");
+  await browser.close();
+}
+{
+  // 02/12/2026: Account Manager (papel Equipe) pede a análise na hora pela página Vendas sugeridas
+  const { browser, page, errors } = await launch();
+  const db = await mockSupabase(page, { role: "equipe" });
+  seed(db);
+  db.waAiAmClients = [CLI];
+  db.whatsappConnections.push({ id: "w-am", container_id: "t-cont", client_id: CLI, phone_number_id: "", waba_id: null, has_app_secret: false, enabled: true,
+    last_webhook_at: null, last_error_at: null, last_error_message: null, mode: "nao_oficial", display_phone: null, verified_name: null,
+    store_messages: true, store_ack_at: "2026-11-08T12:00:00Z", ai_suggest: true, gateway_state: "conectado", excluded_at: null });
+  await login(page, "/vendas-sugeridas");
+  await page.getByTestId("wa-ai-agora").waitFor();
+  await page.getByTestId("wa-ai-agora-botao").click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="wa-ai-agora"]')?.textContent?.includes("5 conversa(s) lida(s)"));
+  check(db.waAiRuns.length === 1, "o Account Manager pede a análise do seu cliente e vê o resultado");
+  check(errors.length === 0, `sem erros no navegador (${errors.join(" | ")})`);
   await browser.close();
 }
 console.log("\nVendas sugeridas (T5.6): tudo certo.");
