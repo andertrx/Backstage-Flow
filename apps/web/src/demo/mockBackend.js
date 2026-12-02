@@ -1679,9 +1679,9 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       const k = db.contacts.find((x) => x.id === p.p_id);
       if (!k || !canMarkContacts(k.client_id)) return res(403, { code: "42501", message: "Contato não encontrado ou sem permissão." });
       const out = {};
-      const send = (name) => {
+      const send = (name, value = p.p_value) => {
         if (!k.container_id) return "sem_site";
-        db.contactQueue.push({ contact_id: k.id, event_name: name, ...(name === "Purchase" ? { value: p.p_value, currency: p.p_currency } : {}) });
+        db.contactQueue.push({ contact_id: k.id, event_name: name, ...(name === "Purchase" ? { value, currency: p.p_currency } : {}) });
         return "ok";
       };
       if (p.p_profile && p.p_profile !== k.profile_id) {
@@ -1697,17 +1697,20 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
         const st = db.contactStages.find((x) => x.id === p.p_stage && x.client_id === k.client_id);
         let r = null;
         if (st.kind === "ganha") {
-          if (p.p_value == null || !/^[A-Z]{3}$/.test(p.p_currency ?? "")) return res(400, { code: "22023", message: "Informe o valor e a moeda da venda." });
+          if (p.p_sem_valor && p.p_value != null) return res(400, { code: "22023", message: "Informe o valor OU marque \"sem valor\", não os dois." });
+          if ((p.p_value == null && !p.p_sem_valor) || !/^[A-Z]{3}$/.test(p.p_currency ?? "")) return res(400, { code: "22023", message: "Informe o valor e a moeda da venda." });
           const order = p.p_order ?? `ct${k.id}-${k.sales + 1}`;
           if (db.contactHistory.some((h) => h.client_id === k.client_id && h.kind === "venda" && h.order_id === order)) {
             return res(409, { code: "23505", message: "Já existe uma venda com este nº de pedido." });
           }
           const qual = db.contactStages.find((x) => x.client_id === k.client_id && x.kind === "aberta" && x.meta_event && /^qualificad/i.test(x.name));
           if (qual && !k.meta_sent.includes(qual.meta_event)) { const q = send(qual.meta_event); if (q !== "sem_site") k.meta_sent.push(qual.meta_event); }
-          r = st.meta_event ? send("Purchase") : "ok";
+          // Sem valor (03/12/2026): o Meta recebe a compra com valor 0; o Contato guarda valor "—" (nulo).
+          r = st.meta_event ? send("Purchase", p.p_sem_valor ? 0 : p.p_value) : "ok";
           k.sales += 1;
-          contactLog(k, { kind: "venda", stage_id: st.id, value_micros: Math.round(p.p_value * 1e6), currency: p.p_currency, order_id: order,
-            meta_event: st.meta_event && r !== "sem_site" ? st.meta_event : null });
+          contactLog(k, { kind: "venda", stage_id: st.id, value_micros: p.p_sem_valor ? null : Math.round(p.p_value * 1e6), currency: p.p_currency, order_id: order,
+            meta_event: st.meta_event && r !== "sem_site" ? st.meta_event : null,
+            meta_note: p.p_sem_valor ? "Valor não informado: o Meta recebeu a compra com valor 0." : null });
         } else {
           if (st.meta_event && !k.meta_sent.includes(st.meta_event)) { r = send(st.meta_event); if (r !== "sem_site") k.meta_sent.push(st.meta_event); }
           contactLog(k, { kind: "etapa", stage_id: st.id, meta_event: r && r !== "sem_site" ? st.meta_event : null });

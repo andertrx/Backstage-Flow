@@ -59,11 +59,21 @@ function MarkSaleModal({ clientId, person, jaQualificada = false, onClose, onDon
   const validVenda = Boolean(chosen) && Number.isFinite(amount) && amount >= 0 && !semValor && validOrder;
   // Só qualificar: sem valor, existe a etapa Qualificado, e a pessoa ainda não tem venda (senão a etapa "voltaria" de Venda para Qualificado).
   const validQualificar = semValor && Boolean(qualStage) && already === 0 && !jaQualificada;
-  const valid = semValor ? validQualificar : validVenda;
+  // 03/12/2026: venda SEM valor (o cliente fechou, mas o valor não é conhecido): registra a venda mesmo assim.
+  const validVendaSemValor = semValor && Boolean(chosen) && stages.length > 0 && validOrder;
 
-  async function submit() {
+  async function submit(modo: "venda" | "qualificar" = "venda") {
     setError(null);
     try {
+      if (semValor && modo === "venda") {
+        const r = await mark.mutateAsync({ personId: person.person_id, stageId: chosen, value: null, currency, order, suggestionId: person.suggestion_id, semValor: true });
+        onDone(
+          r.venda_meta === "sem_site" ? "Venda registrada, sem valor. Não foi enviada ao Meta: o cliente não tem site no Tracking."
+            : r.pixel_ok === false ? "Venda registrada, sem valor. Atenção: este cliente ainda não tem pixel do Meta ligado, então ela NÃO foi enviada ao Meta. Ligue o pixel em Tracking → Clientes."
+              : "Venda registrada, sem valor. O Meta recebe a compra com valor 0 (conta a venda, sem somar receita) e o lead qualificado.",
+        );
+        return;
+      }
       if (semValor && qualStage) {
         // Só LeadQualificado, sem venda. A sugestão da IA continua pendente (venda ainda não marcada).
         const q = await mark.mutateAsync({ personId: person.person_id, stageId: qualStage.id, value: null, currency, order: null, suggestionId: null });
@@ -107,7 +117,7 @@ function MarkSaleModal({ clientId, person, jaQualificada = false, onClose, onDon
             <Field label="Etapa">
               {(id) => <Select id={id} value={chosen} onChange={(e) => setStageId(e.target.value)}>{stages.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>}
             </Field>
-            <Field label="Valor da venda" hint="Sem valor? Deixe vazio: marca só “Qualificado” e envia o LeadQualificado ao Meta, sem registrar venda.">
+            <Field label="Valor da venda" hint="Não sabe o valor? Deixe vazio: dá para marcar a venda sem valor, ou só qualificar (sem venda).">
               {(id) => <Input id={id} inputMode="decimal" value={value} placeholder="297,00" onChange={(e) => setValue(e.target.value)} />}
             </Field>
             <Field label="Moeda">
@@ -120,14 +130,32 @@ function MarkSaleModal({ clientId, person, jaQualificada = false, onClose, onDon
             </div>
           </div>
         )}
-        {semValor && jaQualificada && already === 0 && <p className="text-xs text-blue-700" data-testid="mark-sale-ja-qualificada">Esta pessoa já foi enviada ao Meta como lead qualificado. Para marcar a venda, informe o valor e a moeda.</p>}
-        {semValor && !qualStage && !setup.isPending && <p className="text-xs text-amber-700" data-testid="mark-sale-sem-qualificado">Este cliente não tem a etapa “Qualificado” com evento. Informe o valor para marcar a venda, ou cadastre a etapa em Contatos → Etapas.</p>}
-        {semValor && qualStage && already > 0 && <p className="text-xs text-amber-700">Esta pessoa já tem venda: para marcar outra, informe o valor. Sem valor não há o que qualificar.</p>}
-        <div className="flex justify-end gap-2">
+        {semValor && jaQualificada && already === 0 && <p className="text-xs text-blue-700" data-testid="mark-sale-ja-qualificada">Esta pessoa já foi enviada ao Meta como lead qualificado. Para marcar a venda, informe o valor ou marque a venda sem valor.</p>}
+        {semValor && !qualStage && !setup.isPending && <p className="text-xs text-slate-500" data-testid="mark-sale-sem-qualificado">Este cliente não tem a etapa “Qualificado” com evento: só dá para marcar a venda (com ou sem valor). Para qualificar sem venda, cadastre a etapa em Contatos → Etapas.</p>}
+        {semValor && stages.length > 0 && (
+          <p className="text-xs text-slate-600" data-testid="mark-sale-sem-valor-aviso">
+            <strong>Venda sem valor:</strong> a venda fica registrada no Contato com valor “—” (não entra em somas) e o Meta recebe a compra com <strong>valor 0</strong>:
+            conta como venda para o anúncio, mas sem receita. Se souber o valor depois, marque a venda de novo só se ela for outra (o Meta contaria duas compras).
+          </p>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-          <Button disabled={!valid || (!semValor && stages.length === 0)} loading={mark.isPending} onClick={() => void submit()} data-testid="mark-sale-submit">
-            {semValor ? (jaQualificada ? "Informe o valor da venda" : "Só qualificar (sem venda)") : "Marcar venda"}
-          </Button>
+          {semValor ? (
+            <>
+              {!jaQualificada && (
+                <Button variant="secondary" disabled={!validQualificar} loading={mark.isPending} onClick={() => void submit("qualificar")} data-testid="mark-sale-submit">
+                  Só qualificar (sem venda)
+                </Button>
+              )}
+              <Button disabled={!validVendaSemValor} loading={mark.isPending} onClick={() => void submit("venda")} data-testid="mark-sale-sem-valor">
+                Marcar venda sem valor
+              </Button>
+            </>
+          ) : (
+            <Button disabled={!validVenda || stages.length === 0} loading={mark.isPending} onClick={() => void submit()} data-testid="mark-sale-submit">
+              Marcar venda
+            </Button>
+          )}
         </div>
       </div>
     </Modal>

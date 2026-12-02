@@ -125,13 +125,42 @@ function seed(db) {
   await page.getByTestId("wa-mark-sale").click();
   await page.getByTestId("mark-sale-ja-qualificada").waitFor();
   const btn2 = page.getByTestId("mark-sale").getByTestId("mark-sale-submit");
-  check(await btn2.isDisabled() && (await btn2.innerText()).includes("Informe o valor"), "já qualificada: 'só qualificar' não é mais oferecido (não faria nada); pede o valor");
+  check(await btn2.count() === 0, "já qualificada: 'só qualificar' não é mais oferecido (não faria nada)");
+  check(await page.getByTestId("mark-sale").getByTestId("mark-sale-sem-valor").isEnabled(), "já qualificada: dá para marcar a venda sem valor");
   await page.getByTestId("mark-sale").getByLabel("Valor da venda").fill("150");
   await page.getByTestId("mark-sale").getByRole("button", { name: "Marcar venda" }).click();
   await page.waitForFunction(() => document.body.textContent.includes("Venda registrada"));
   await page.getByText("1 venda(s) marcada(s)").first().waitFor();
   check((await page.getByTestId("wa-mark-sale").innerText()).trim() === "Marcar outra venda", "com venda marcada: o botão vira 'Marcar outra venda'");
   check(db.contactQueue.filter((q) => q.event_name === "LeadQualificado").length === 1 && db.contactQueue.some((q) => q.event_name === "Purchase" && q.value === 150), "a Compra saiu e o LeadQualificado NÃO foi enviado de novo");
+  check(errors.length === 0, `sem erros no console (${errors.join(" | ")})`);
+  await browser.close();
+}
+{
+  // 03/12/2026 — venda SEM valor: registra a venda mesmo assim (Contato com valor "—", Meta recebe a compra com valor 0)
+  const { browser, page, errors } = await launch();
+  const db = await mockSupabase(page, { role: "admin" });
+  seed(db);
+  await login(page, `/clientes/${CLI}/conversas?final=1925&nome=Gabriela+Souza&marcar=1`);
+  await page.waitForURL("**aba=conversas**");
+  const sale = page.getByTestId("mark-sale");
+  await sale.waitFor();
+  await sale.getByTestId("mark-sale-sem-valor-aviso").waitFor();
+  await page.screenshot({ path: "../../docs/etapa-34-tracking/T5.45-venda-sem-valor.png" });
+  check((await sale.getByTestId("mark-sale-sem-valor").innerText()).includes("Marcar venda sem valor") && await sale.getByTestId("mark-sale-sem-valor").isEnabled(), "sem valor: aparece 'Marcar venda sem valor'");
+  check(await sale.getByTestId("mark-sale-submit").isEnabled(), "e 'Só qualificar (sem venda)' continua disponível");
+  await sale.getByLabel("Valor da venda").fill("150");
+  check(await sale.getByTestId("mark-sale-sem-valor").count() === 0, "com valor: só 'Marcar venda'");
+  await sale.getByLabel("Valor da venda").fill("");
+  await sale.getByTestId("mark-sale-sem-valor").click();
+  await page.waitForFunction(() => document.body.textContent.includes("Venda registrada, sem valor"));
+  const k = db.contacts.find((c) => c.client_id === CLI && c.wa_hash === "a".repeat(64));
+  check(k && k.sales === 1, "a venda foi registrada (1 venda)");
+  check(db.contactQueue.some((q) => q.event_name === "Purchase" && q.value === 0 && q.currency === "BRL"), "o Meta recebeu a compra com valor 0");
+  check(db.contactQueue.some((q) => q.event_name === "LeadQualificado"), "e o lead qualificado");
+  const h = db.contactHistory.find((x) => x.contact_id === k.id && x.kind === "venda");
+  check(h && h.value_micros === null && String(h.meta_note).includes("Valor não informado"), "o histórico guarda valor 'não informado' (—), sem inventar receita");
+  check(db.waSuggestions.find((x) => x.id === "p1").status === "confirmada", "a sugestão da IA vira confirmada");
   check(errors.length === 0, `sem erros no console (${errors.join(" | ")})`);
   await browser.close();
 }
