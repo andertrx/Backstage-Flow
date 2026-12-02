@@ -2214,6 +2214,13 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       const ids = [...new Set((db.whatsappConnections ?? []).filter((w) => !w.excluded_at && w.enabled && w.store_messages && w.store_ack_at && w.ai_suggest && ok(w.client_id)).map((w) => w.client_id))];
       return res(200, ids.map((id) => ({ client_id: id, client_name: db.clients.find((c) => c.id === id)?.name ?? "Cliente" })));
     }
+    // 03/12/2026: contagem antes de gastar. O simulador usa db.waAiPendentes (padrão 5); depois de uma análise, zera (já lidas).
+    if (url.includes("/rest/v1/rpc/wa_ai_count")) {
+      const p = parse();
+      if (!["admin", "gestor"].includes(role) && !(db.waAiAmClients ?? []).includes(p.p_client)) return res(403, { code: "42501", message: "Só administrador, gestor ou o Account Manager do cliente podem pedir a análise." });
+      const lidas = (db.waAiRuns ?? []).some((x) => x.client_id === p.p_client);
+      return res(200, p.p_reavaliar ? (db.waAiPendentes ?? 5) : lidas ? 0 : (db.waAiPendentes ?? 5));
+    }
     if (url.includes("/rest/v1/rpc/wa_ai_run_now")) {
       const p = parse();
       if (!["admin", "gestor"].includes(role) && !(db.waAiAmClients ?? []).includes(p.p_client)) return res(403, { code: "42501", message: "Só administrador, gestor ou o Account Manager do cliente podem pedir a análise." });
@@ -2221,7 +2228,9 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       const last = db.waAiRuns.filter((x) => x.client_id === p.p_client).at(-1);
       if (last && Date.now() - new Date(last.requested_at).getTime() < 10 * 60_000) return res(400, { code: "22023", message: "A IA já analisou este cliente há pouco. Tente de novo em 10 min." });
       const id = `run-${db.waAiRuns.length + 1}`;
-      db.waAiRuns.push({ id, client_id: p.p_client, requested_at: new Date().toISOString(), status: "concluida", analisadas: 5, sugestoes: 1, erro: null, finished_at: new Date().toISOString() });
+      db.waAiLastRunArgs = p;
+      db.waAiRuns.push({ id, client_id: p.p_client, requested_at: new Date().toISOString(), status: "concluida", analisadas: db.waAiPendentes ?? 5, sugestoes: 1, erro: null,
+        finished_at: new Date().toISOString(), periodo_de: p.p_from ?? null, periodo_ate: p.p_to ?? null, reavaliar: !!p.p_reavaliar, pendentes: db.waAiPendentes ?? 5 });
       return res(200, id);
     }
     if (url.includes("/rest/v1/wa_ai_manual_runs")) {

@@ -84,15 +84,30 @@ function seed(db) {
 
   // 02/12/2026: análise da IA na hora para o cliente escolhido
   await page.getByTestId("wa-ai-agora").waitFor();
-  check((await page.getByTestId("wa-ai-agora").innerText()).includes("A IA analisa sozinha toda madrugada"), "botão de análise na hora aparece com o cliente escolhido");
+  check((await page.getByTestId("wa-ai-agora").innerText()).includes("últimos 3 dias que ainda não leu"), "botão de análise na hora aparece com o cliente escolhido");
+  // 03/12/2026: período De/Até (padrão: últimos 3 dias) e contagem antes de gastar
+  await page.getByText("5 conversa(s) ainda não lida(s) pela IA.").waitFor();
+  check((await page.getByTestId("wa-ai-agora-botao").innerText()).includes("Analisar 5 conversa(s) agora"), "o botão diz quantas conversas vai ler");
+  const deMin = await page.getByTestId("wa-ai-de").getAttribute("min");
+  await page.getByTestId("wa-ai-de").fill(new Date(new Date(deMin + "T12:00:00Z").getTime() - 86400000).toISOString().slice(0, 10));
+  await page.getByText("no máximo 31 dias para trás").waitFor();
+  check(await page.getByTestId("wa-ai-agora-botao").isDisabled(), "mais de 31 dias para trás: o botão fica travado");
+  await page.getByTestId("wa-ai-de").fill(deMin);
+  await page.getByText("5 conversa(s) ainda não lida(s) pela IA.").waitFor();
   await page.getByTestId("wa-ai-agora-botao").click();
   await page.waitForFunction(() => document.querySelector('[data-testid="wa-ai-agora"]')?.textContent?.includes("5 conversa(s) lida(s)"));
   check((await page.getByTestId("wa-ai-agora").innerText()).includes("1 possível(is) venda(s)"), "mostra o resultado da análise");
+  check(db.waAiLastRunArgs?.p_from === deMin && db.waAiLastRunArgs?.p_reavaliar === false, "o pedido leva o período escolhido e só as não lidas");
+  await page.getByText("Nada novo nesse período: a IA já leu todas as conversas.").waitFor();
+  check(await page.getByTestId("wa-ai-agora-botao").isDisabled(), "depois de ler, nada novo: não gasta de novo");
+  await page.getByTestId("wa-ai-reavaliar").click();
+  await page.getByText("5 conversa(s) no período.").waitFor();
+  check(!(await page.getByTestId("wa-ai-agora-botao").isDisabled()), "com \"Reavaliar também as já lidas\", dá para ler de novo");
   await page.getByTestId("wa-ai-agora").scrollIntoViewIfNeeded();
-  await page.screenshot({ path: "../../docs/etapa-34-tracking/T5.43-analisar-agora.png" });
+  await page.screenshot({ path: "../../docs/etapa-34-tracking/T5.44-periodo-e-contagem.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByTestId("wa-ai-agora").scrollIntoViewIfNeeded();
-  await page.screenshot({ path: "../../docs/etapa-34-tracking/T5.43-analisar-agora-celular.png" });
+  await page.screenshot({ path: "../../docs/etapa-34-tracking/T5.44-periodo-e-contagem-celular.png" });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByTestId("wa-ai-agora-botao").click();
   await page.getByText("A IA já analisou este cliente há pouco", { exact: false }).first().waitFor();

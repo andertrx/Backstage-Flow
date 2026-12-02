@@ -73,7 +73,7 @@ export function WaAiCard() {
       </label>
       {s?.last_run_at && (
         <p className="text-xs text-slate-500" data-testid="wa-ai-last">
-          Última rodada {formatRelative(s.last_run_at)}: {s.last_run_ok ? `${s.last_run_count ?? 0} sugestão(ões) nova(s).` : s.last_run_error ?? "falhou."}
+          Última rodada {formatRelative(s.last_run_at)}: {s.last_run_ok ? `${s.last_run_count ?? 0} sugestão(ões) nova(s).${s.last_run_error ? ` ${s.last_run_error}` : ""}` : s.last_run_error ?? "falhou."}
         </p>
       )}
       <p className="text-xs text-slate-500">A chave fica guardada no cofre do servidor e nunca volta para a tela. O texto das conversas fica 2 dias e é apagado sozinho.</p>
