@@ -176,6 +176,7 @@ O projeto é construído em etapas. A documentação de cada etapa fica em [`doc
   - [T5.34 — Aviso "cliente sem gastar": 6 h no mínimo e período por conta](docs/etapa-43-organizacao/T5.34-SEM-GASTO-POR-CLIENTE.md) ✅ 12/11
   - [T5.35 — Plano: organizar o Tracking (por cliente, por tipo de conexão, excluir site)](docs/etapa-34-tracking/T5.35-PLANO-ORGANIZAR-TRACKING.md) ✅ feito (12/11) — plano fechado: separar por cliente e por tipo de WhatsApp · excluir um site só · ficha de rastreio do contato · visão de marketing · site sem uso e criativo no testador de link
   - [T5.38 — QR Code do WhatsApp por cliente: plano e fase A (banco e servidor)](docs/etapa-34-tracking/T5.38-FASE-A-QR-POR-CLIENTE-SERVIDOR.md) ✅ fase A feita (16/11) — sem tela ainda; falta publicar a função `wa-instance` e fazer a fase B (botão no Tracking)
+  - [T5.47 — Marcou a venda, a pessoa sai da lista de Vendas sugeridas (em qualquer tela)](docs/etapa-34-tracking/T5.47-VENDA-MARCADA-TIRA-DA-LISTA.md) ✅ 03/12
   - [T5.46 — "Só abrir a conversa" rola até a conversa no computador](docs/etapa-34-tracking/T5.46-ABRIR-CONVERSA-ROLA-ATE-ELA.md) ✅ 03/12
   - [T5.45 — Marcar venda sem saber o valor (Purchase com valor 0 no Meta, valor "—" no Contato)](docs/etapa-34-tracking/T5.45-VENDA-SEM-VALOR.md) ✅ 03/12 — falta conferir o primeiro envio real no Meta
   - [T5.44 — IA de vendas: marca de leitura (só lê o que é novo), rodada de 3 dias e período De/Até no botão](docs/etapa-34-tracking/T5.44-IA-MARCA-DE-LEITURA-E-PERIODO.md) ✅ 02/12 — testado de verdade na Prata (107 conversas, 6 possíveis vendas)

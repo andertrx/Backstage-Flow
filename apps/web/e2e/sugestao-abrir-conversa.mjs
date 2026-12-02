@@ -28,7 +28,7 @@ function seed(db) {
     { id: 4, person_id: 3, direction: "recebida", at: ago(120), body: "Já mandei o comprovante" },
   );
   const sug = (id, nome, tail) => ({ id, client_id: CLI, contact_id: null, push_name: nome, phone_tail: tail, day: today, reason: "Entrega confirmada.",
-    confidence: "media", status: "confirmada", decided_at: new Date().toISOString(), expires_at: new Date(Date.now() + 30 * 86400000).toISOString(), created_at: new Date().toISOString() });
+    confidence: "media", status: "descartada", decided_at: new Date().toISOString(), expires_at: new Date(Date.now() + 30 * 86400000).toISOString(), created_at: new Date().toISOString() });
   db.waSuggestions.push(sug("d1", "Gabriela Miranda", "1925"), sug("d2", "Josefa", "8022"));
   // pendente da Gabriela Souza (pessoa 1): "Marcar a venda" abre a conversa com a janela de marcar venda
   db.waSuggestions.push({ id: "p1", client_id: CLI, wa_hash: "a".repeat(64), contact_id: null, push_name: "Gabriela Souza", phone_tail: "1925", day: today, reason: "Cliente disse que vai pagar.",
@@ -78,19 +78,26 @@ function seed(db) {
   await page.waitForFunction(() => document.body.textContent.includes("Venda registrada"));
   check(db.waSuggestions.find((x) => x.id === "p1").status === "confirmada", "marcar a venda confirma a sugestão");
   check(db.contactQueue.some((q) => q.event_name === "Purchase" && q.value === 150), "e a Compra entra na fila de envio ao Meta");
+  // 03/12/2026: marcou a venda → a pessoa SAI da lista de sugestões (nem em "Para conferir", nem em "Descartadas")
+  await page.goto(`${page.url().split("/tracking")[0]}/tracking?cliente=${CLI}&aba=sugestoes`);
+  await page.getByTestId("wa-suggestions").waitFor();
+  check(await page.getByTestId("wa-suggestion").filter({ hasText: "Gabriela Souza" }).count() === 0, "marcou a venda: a pessoa some da lista de sugestões");
   check(errors.length === 0, `sem erros no console (${errors.join(" | ")})`);
   await browser.close();
 }
 {
-  // "Conferir se a venda foi marcada" (sugestão já confirmada, pessoa sem venda): abre com a marcação; com venda já marcada, NÃO abre (evita compra dobrada)
+  // Sugestão CONFIRMADA não aparece mais na lista (03/12/2026). E, com venda já marcada, a marcação NÃO abre sozinha (evita compra dobrada)
   const { browser, page } = await launch();
   const db = await mockSupabase(page, { role: "admin" });
   seed(db);
+  db.waSuggestions.push({ id: "c1", client_id: CLI, contact_id: null, push_name: "Mileide", phone_tail: "7864", day: today, reason: "Venda já marcada.",
+    confidence: "alta", status: "confirmada", decided_at: new Date().toISOString(), expires_at: new Date(Date.now() + 30 * 86400000).toISOString(), created_at: new Date().toISOString() });
   db.waPeople.find((x) => x.id === 2).conversation_sales = 1;
   db.contacts.push({ id: 900, client_id: CLI, wa_hash: "b".repeat(64), ph_hash: "b".repeat(64), sales: 1, archived_at: null, stage_id: null, profile_id: null });
   await login(page, `/tracking?cliente=${CLI}&aba=sugestoes`);
   await page.getByTestId("wa-suggestions").waitFor();
-  await page.getByTestId("wa-suggestion").filter({ hasText: "Gabriela Miranda" }).getByTestId("wa-suggestion-mark-again").click();
+  check(await page.getByTestId("wa-suggestion").filter({ hasText: "Mileide" }).count() === 0, "sugestão confirmada (venda marcada) não aparece na lista");
+  await page.goto(`${page.url().split("/tracking")[0]}/tracking?cliente=${CLI}&aba=conversas&marcar=1&final=1925&nome=Gabriela+Miranda`);
   await page.getByText("A entrega chegou na portaria, obrigada!").waitFor();
   check(await page.getByTestId("mark-sale").count() === 0, "pessoa que já tem venda: a marcação NÃO abre sozinha (não duplica a compra)");
   check((await page.getByText("já tinha venda marcada").count()) === 1, "avisa que já tinha venda marcada");

@@ -60,12 +60,12 @@ function seed(db) {
   const marcar = page.getByTestId("wa-suggestion").filter({ hasText: "João" }).getByTestId("wa-suggestion-mark");
   check((await marcar.getAttribute("href")).includes("marcar=1") && (await marcar.innerText()).includes("Marcar a venda"), "o botão 'Marcar a venda' leva à conversa com a marcação aberta");
   await page.getByTestId("wa-suggestion").filter({ hasText: "João" }).getByRole("button", { name: "Descartar" }).click();
-  await page.getByText("Já decididas (1)").waitFor();
+  await page.getByText("Descartadas (1)").waitFor();
   const s1 = db.waSuggestions.find((x) => x.id === "s1");
   check(s1 && s1.status === "descartada" && s1.expires_at, "'Descartar' guarda a decisão com prazo de 30 dias");
-  check(await page.getByTestId("wa-suggestion").count() === 2, "a decidida passa para a lista de decididas");
+  check(await page.getByTestId("wa-suggestion").count() === 2, "a descartada passa para a lista de descartadas");
   await page.getByTestId("wa-suggestion").filter({ hasText: "Ana" }).getByRole("button", { name: "Descartar" }).click();
-  await page.getByText("Já decididas (2)").waitFor();
+  await page.getByText("Descartadas (2)").waitFor();
   check(db.waSuggestions.every((x) => x.status !== "pendente"), "descartar também guarda a decisão");
   await page.getByTestId("wa-suggestions-empty").waitFor();
   await page.getByTestId("wa-suggestion").filter({ hasText: "Ana" }).getByRole("button", { name: "Voltar para pendente" }).click();
@@ -143,7 +143,7 @@ function seed(db) {
   check(await page.getByTestId("wa-suggestion").count() === 2 && await page.getByTestId("wa-ai-card").count() === 0, "equipe (Account Manager) vê as sugestões, sem o cartão da IA");
   check(await page.getByRole("link", { name: "Vendas sugeridas" }).count() >= 1, "o menu mostra Vendas sugeridas para a equipe");
   await page.getByTestId("wa-suggestion").filter({ hasText: "João" }).getByRole("button", { name: "Descartar" }).click();
-  await page.getByText("Já decididas (1)").waitFor();
+  await page.getByText("Descartadas (1)").waitFor();
   check(db.waSuggestions.filter((x) => x.status === "descartada").length === 1, "equipe consegue decidir");
   check(await page.getByTestId("wa-ai-agora").count() === 0, "sem ser AM de cliente com a IA ligada, a equipe não vê o botão de análise");
   await page.goto(`${page.url().split("/vendas-sugeridas")[0]}/tracking`);
