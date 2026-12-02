@@ -298,8 +298,12 @@ export function ConversationsPanel({ clientId }: { clientId: string }) {
   // No celular, ao abrir uma conversa a tela vai direto para ela (sem isso o texto ficava lá embaixo, depois do cabeçalho do Tracking).
   const chatRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (selected !== null && window.matchMedia("(max-width: 1023px)").matches) chatRef.current?.scrollIntoView({ block: "start" });
-  }, [selected]);
+    if (selected === null) return;
+    // 03/12/2026: vindo de "Só abrir a conversa" / "Marcar a venda" (sugestão da IA) a conversa abria lá embaixo, fora da tela, e parecia que nada tinha acontecido.
+    // Agora a tela rola até ela também no computador. Ao tocar numa pessoa da lista no computador, a conversa já está ao lado: não rola.
+    const doAlvo = alvoPessoa === selected;
+    if (window.matchMedia("(max-width: 1023px)").matches || doAlvo) chatRef.current?.scrollIntoView({ block: "start", behavior: doAlvo ? "smooth" : "auto" });
+  }, [selected, alvoPessoa]);
 
   return (
     <div className="space-y-4">

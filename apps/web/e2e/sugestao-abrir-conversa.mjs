@@ -137,6 +137,24 @@ function seed(db) {
   await browser.close();
 }
 {
+  // 03/12/2026 — no COMPUTADOR, "Só abrir a conversa" com a lista de sugestões na tela: a conversa abre e a tela rola até ela (antes ficava 1.400 px abaixo, fora da vista)
+  const { browser, page, errors } = await launch();
+  await page.setViewportSize({ width: 1576, height: 600 });
+  const db = await mockSupabase(page, { role: "admin" });
+  seed(db);
+  await login(page, `/tracking?cliente=${CLI}&aba=conversas`);
+  await page.getByTestId("wa-suggestions").waitFor();
+  await page.getByTestId("wa-suggestion").filter({ hasText: "Gabriela Miranda" }).getByTestId("wa-suggestion-open").click();
+  const texto = page.getByText("A entrega chegou na portaria, obrigada!").first();
+  await texto.waitFor();
+  await page.waitForFunction(() => window.scrollY > 200);
+  await page.waitForTimeout(900);
+  const box = await texto.boundingBox();
+  check(box !== null && box.y >= 0 && box.y < 600, `computador: a conversa aparece na tela depois de clicar (y=${box && Math.round(box.y)})`);
+  check(errors.length === 0, `sem erros no console (${errors.join(" | ")})`);
+  await browser.close();
+}
+{
   // 03/12/2026 — venda SEM valor: registra a venda mesmo assim (Contato com valor "—", Meta recebe a compra com valor 0)
   const { browser, page, errors } = await launch();
   const db = await mockSupabase(page, { role: "admin" });
