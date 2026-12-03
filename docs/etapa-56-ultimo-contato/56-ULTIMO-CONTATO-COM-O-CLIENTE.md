@@ -83,3 +83,10 @@
   - celular sem rolagem para o lado;
   - visualizador não vê.
 - **Real (03/12):** depois da troca, 34 avisos chegaram e 3 grupos já têm o último contato gravado. O WhatsApp continuou conectado.
+
+## Atualização 03/12 (tarde) — data informada à mão
+- O servidor de WhatsApp não guarda o passado dos grupos (nem mensagens, nem a lista de conversas). Por isso, para os primeiros dias, o Ander manda a lista com a data do último contato de cada cliente e o CRM grava como **"informado à mão"** (coluna `wa_grupo_contato.ultima_manual_em`).
+- Quando chega uma mensagem real mais nova, ela passa por cima sozinha e o quadro volta ao automático. Em empate de datas, vale a mensagem real.
+- Na tela aparece como "há 4 dias · informado à mão". Não há campo de digitação: os dados são gravados por mim, a partir da lista enviada.
+- Migração: `supabase/migrations/20261203190000_ultimo_contato_informado_a_mao.sql`. Sem tabela nova.
+- Conferido de novo: o WhatsApp da **Prata e Pérola** continua conectado e recebeu 10 mensagens depois da troca do aviso do número da agência (6623).

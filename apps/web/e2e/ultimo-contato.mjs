@@ -11,14 +11,14 @@ const DESDE = new Date(Date.now() - 2 * 3600_000).toISOString();
 const client = (id, name) => ({ id, name, company: null, cnpj: null, owner_name: null, phone: null, email: null, notes: null, status: "ativo",
   timezone: "America/Sao_Paulo", is_demo: false, created_at: "2026-01-01T00:00:00Z", updated_at: "", created_by: null });
 const C = (n) => `e0000000-0000-4000-8000-00000000560${n}`;
-const linha = (n, nome, o = {}) => ({ cliente_id: C(n), cliente_nome: nome, grupo_nome: `Grupo ${nome}`, ultima_voce_em: o.v ?? null, ultima_time_em: o.t ?? null, ultima_cliente_em: o.c ?? null, desde: DESDE });
+const linha = (n, nome, o = {}) => ({ cliente_id: C(n), cliente_nome: nome, grupo_nome: `Grupo ${nome}`, ultima_voce_em: o.v ?? null, ultima_time_em: o.t ?? null, ultima_cliente_em: o.c ?? null, ultima_manual_em: o.m ?? null, desde: DESDE });
 function seed(db) {
   db.clients.push(client(C(1), "Verde Ltda"), client(C(2), "Amarelo SA"), client(C(3), "Vermelho ME"), client(C(4), "Sem Mensagem"), client(C(5), "Time Fala"));
   db.grupoContato = [
     linha(1, "Verde Ltda", { v: ago(1) }),
     linha(2, "Amarelo SA", { c: ago(3), v: ago(6) }),
     linha(3, "Vermelho ME", { c: ago(7) }),
-    linha(4, "Sem Mensagem"),
+    linha(4, "Sem Mensagem", { m: ago(4) }),
     linha(5, "Time Fala", { t: ago(0.1), c: ago(8) }),
   ];
 }
@@ -33,16 +33,16 @@ function seed(db) {
   const linhas = card.getByTestId("ultimo-contato-linha");
   check(await linhas.count() === 5, "o quadro mostra os 5 clientes com grupo");
   const ordem = await linhas.evaluateAll((els) => els.map((e) => e.getAttribute("data-cor")));
-  check(JSON.stringify(ordem) === JSON.stringify(["vermelho", "amarelo", "sem_dado", "verde", "verde"]), `vermelhos no topo, depois amarelos, sem mensagem e verdes (${ordem})`);
+  check(JSON.stringify(ordem) === JSON.stringify(["vermelho", "amarelo", "amarelo", "verde", "verde"]), `vermelhos no topo, depois amarelos, sem mensagem e verdes (${ordem})`);
+  check((await card.innerText()).includes("há 4 dias · informado à mão"), "data informada à mão aparece como \"informado à mão\"");
   const txt = await card.innerText();
   check(txt.includes("Vermelho ME") && txt.includes("há 7 dias · cliente"), "vermelho: há 7 dias · cliente");
   check(txt.includes("há 3 dias · cliente"), "amarelo: a mensagem mais recente (do cliente) decide");
   check(txt.includes("hoje · time da agência"), "mensagem do time deixa verde, mas aparece como time da agência");
   check(txt.includes("ontem · você"), "mensagem sua: ontem · você");
-  check(/sem mensagem desde \d\d\/\d\d/.test(txt), "quem ainda não teve mensagem: sem mensagem desde dd/mm");
   check(txt.includes("Relatórios automáticos não contam"), "o quadro avisa que relatórios automáticos não contam");
   const resumo = (await card.getByTestId("ultimo-contato-resumo").innerText()).replace(/\s+/g, " ");
-  check(resumo.includes("1 5 dias ou mais") && resumo.includes("1 3 a 4 dias") && resumo.includes("2 até 2 dias") && resumo.includes("1 sem mensagem"), `resumo por cor (${resumo.replace(/\n/g, " ")})`);
+  check(resumo.includes("1 5 dias ou mais") && resumo.includes("2 3 a 4 dias") && resumo.includes("2 até 2 dias") && resumo.includes("0 sem mensagem"), `resumo por cor (${resumo.replace(/\n/g, " ")})`);
   await page.screenshot({ path: "../../docs/etapa-56-ultimo-contato/56-dashboard.png", fullPage: false });
 
   // Ficha do cliente

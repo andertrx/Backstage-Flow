@@ -3,8 +3,8 @@ import { corDoContato, diasDesde, ordenarContatos, resumoContato, textoContato }
 
 // 03/12/2026 13:00 em Brasília
 const NOW = Date.parse("2026-12-03T16:00:00Z");
-const linha = (id: string, o: Partial<{ v: string; t: string; c: string }> = {}) => ({
-  cliente_id: id, cliente_nome: id, grupo_nome: null, ultima_voce_em: o.v ?? null, ultima_time_em: o.t ?? null, ultima_cliente_em: o.c ?? null, desde: "2026-12-03T16:07:00Z",
+const linha = (id: string, o: Partial<{ v: string; t: string; c: string; m: string }> = {}) => ({
+  cliente_id: id, cliente_nome: id, grupo_nome: null, ultima_voce_em: o.v ?? null, ultima_time_em: o.t ?? null, ultima_cliente_em: o.c ?? null, ultima_manual_em: o.m ?? null, desde: "2026-12-03T16:07:00Z",
 });
 
 describe("último contato (Etapa 56)", () => {
@@ -34,5 +34,14 @@ describe("último contato (Etapa 56)", () => {
       linha("vermelho5", { v: "2026-11-28T12:00:00Z" }), linha("vermelho9", { c: "2026-11-24T12:00:00Z" }),
     ], NOW).map((x) => x.cliente_id);
     expect(out).toEqual(["vermelho9", "vermelho5", "amarelo", "vazio", "verde"]);
+  });
+
+  it("data informada à mão serve de ponto de partida; mensagem real mais nova passa por cima; em empate vale a real", () => {
+    const m = resumoContato(linha("a", { m: "2026-11-29T12:00:00Z" }), NOW);
+    expect(m).toEqual({ ultima: "2026-11-29T12:00:00Z", lado: "manual", dias: 4, cor: "amarelo" });
+    expect(textoContato(m, null)).toBe("há 4 dias · informado à mão");
+    expect(resumoContato(linha("b", { m: "2026-11-29T12:00:00Z", c: "2026-12-02T12:00:00Z" }), NOW).lado).toBe("cliente");
+    expect(resumoContato(linha("c", { m: "2026-12-02T12:00:00Z", c: "2026-12-02T12:00:00Z" }), NOW).lado).toBe("cliente");
+    expect(resumoContato(linha("d", { m: "2026-12-02T12:00:00Z", c: "2026-11-20T12:00:00Z" }), NOW).lado).toBe("manual");
   });
 });
