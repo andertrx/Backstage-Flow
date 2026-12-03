@@ -90,3 +90,9 @@
 - Na tela aparece como "há 4 dias · informado à mão". Não há campo de digitação: os dados são gravados por mim, a partir da lista enviada.
 - Migração: `supabase/migrations/20261203190000_ultimo_contato_informado_a_mao.sql`. Sem tabela nova.
 - Conferido de novo: o WhatsApp da **Prata e Pérola** continua conectado e recebeu 10 mensagens depois da troca do aviso do número da agência (6623).
+
+## Datas informadas à mão (03/12/2026)
+- O Ander mandou o "há quantos dias" do último contato de 23 clientes. Cada data foi gravada como 03/12 menos N dias, ao meio-dia de Brasília.
+- Ficaram fora da lista Acollar, Ballon Kids e Batista Lima / Forrozão, que já tinham dado automático de 02/12.
+- "1 mês" foi gravado como 30 dias. O "In use" foi informado como 10 dias, mas o automático já tinha uma mensagem real de 02/12 (sem relatório automático por perto), e vale a mais recente.
+- Resultado no quadro: 6 vermelhos, 2 amarelos, 18 verdes e nenhum cinza.
