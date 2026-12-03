@@ -4,7 +4,7 @@
 > Quando fizer um item, me avise que eu marco como feito.
 
 ## Auditoria de 20/11 — o que ainda não foi para o ar
-- [ ] **Aplicar no banco as 4 migrations novas** (`20261119000001_capi_overview_fix`, `20261120120000_tracking_consent_version`, `20261120130000_tracking_limpeza_diaria`, `20261120140000_alerta_capi`): sem elas o painel do CAPI não conta os erros pelo tempo certo, não existe "versão do consentimento" por site, a limpeza automática não roda e o alerta "Conversões não estão indo ao Meta" não aparece.
+- [ ] **Aplicar no banco as 4 migrations novas** (`20261119000001_capi_overview_fix`, `20261120120000_tracking_consent_version`, `20261120130000_tracking_limpeza_diaria`, `20261120140000_alerta_capi`): sem elas o painel do CAPI não conta os erros pelo tempo certo, não existe "versão do consentimento" por site, a limpeza automática não roda e o alerta "Conversões não estão indo ao Meta" não aparece. **Se o site for publicado antes disso, a lista de containers do Tracking dá erro** (a coluna `consent_version` ainda não existe no banco de produção — conferido em 03/12/2026).
 - [ ] **Publicar a Edge Function `capi-sender`** (com o descarte imediato de evento com token/Pixel errado).
 - [ ] **Publicar o site** (a parte visual do menu e do cabeçalho entra junto com o resto).
 - [ ] **Rodar os avisos de segurança do Supabase** depois das migrations.

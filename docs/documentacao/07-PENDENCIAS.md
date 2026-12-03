@@ -19,7 +19,7 @@
 
 | # | O que | Quem | Por que importa |
 |---|---|---|---|
-| 7 | Aplicar no banco as 4 migrations novas (`capi_overview_fix`, `tracking_consent_version`, `tracking_limpeza_diaria`, `alerta_capi`) | Claude | Sem elas: o painel do CAPI não conta os erros pelo tempo certo, não existe "versão do consentimento" por site, a limpeza automática não roda e o alerta "Conversões não estão indo ao Meta" não aparece |
+| 7 | Aplicar no banco as 4 migrations novas (`capi_overview_fix`, `tracking_consent_version`, `tracking_limpeza_diaria`, `alerta_capi`) | Claude | Sem elas: o painel do CAPI não conta os erros pelo tempo certo, não existe "versão do consentimento" por site, a limpeza automática não roda e o alerta "Conversões não estão indo ao Meta" não aparece. **E, se o site for publicado antes disso, a lista de containers do Tracking dá erro** (a coluna `consent_version` ainda não existe no banco de produção) |
 | 8 | Publicar a Edge Function `capi-sender` | Claude | Sem ela, a fila do CAPI não é enviada ao Meta |
 | 9 | Publicar o site (parte visual do menu e do cabeçalho) | Claude | A parte visual entra junto com o resto |
 | 10 | Rodar os avisos de segurança do Supabase depois das migrations | Claude | Confere se as regras de segurança continuam valendo |
