@@ -1,6 +1,6 @@
 # 1. Visão geral
 
-> Estado do sistema em **01/12/2026**. Documento gerado a partir do código, do banco e das
+> Estado do sistema em **03/12/2026**. Documento gerado a partir do código, do banco e das
 > 49 etapas de documentação do projeto.
 
 ## 1.1 O que é o Backstage Flow
@@ -60,7 +60,7 @@ EDGE FUNCTIONS (Supabase, Deno)
   │  Segredos no Supabase Vault (nunca no código)
   ▼
 SUPABASE POSTGRES
-  │  ~136 tabelas · RLS ligado em todas
+  │  ~138 tabelas · RLS ligado em todas
   │  Funções private.* (security definer) + RPCs finas
   ▼
 APIs EXTERNAS
@@ -106,7 +106,7 @@ Backstage-Flow/
 ├── packages/shared/             Tipos e regras usados pelo front e pelo back
 ├── supabase/
 │   ├── migrations/              Histórico do banco (SQL versionado)
-│   ├── functions/               Edge Functions (33)
+│   ├── functions/               Edge Functions (25)
 │   ├── tests/                   Testes de banco
 │   └── rollback/                Scripts de volta atrás
 ├── docs/                        Documentação por etapa (49 pastas)
@@ -122,9 +122,9 @@ Backstage-Flow/
 | Qual a ordem do menu? | `apps/web/src/components/layout/navigation.ts` |
 | Quais permissões existem? | `packages/shared/src/constants/permissions.ts` |
 | Quais plataformas existem? | `packages/shared/src/platforms/catalog.ts` |
-| O que o banco tem? | `supabase/migrations/` (136 tabelas) |
-| O que o servidor faz? | `supabase/functions/` (33 funções) |
-| O que falta? | `docs/PENDENCIAS.md` (68 itens) — [Capítulo 7](07-PENDENCIAS.md) |
+| O que o banco tem? | `supabase/migrations/` (138 tabelas) |
+| O que o servidor faz? | `supabase/functions/` (25 funções) |
+| O que falta? | `docs/PENDENCIAS.md` (70 itens) — [Capítulo 7](07-PENDENCIAS.md) |
 
 ---
 

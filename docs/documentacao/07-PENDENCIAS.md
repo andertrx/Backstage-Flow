@@ -1,7 +1,10 @@
 # 7. Pendências em aberto
 
-> **68 itens** marcados como pendentes em `docs/PENDENCIAS.md` (01/12/2026). Este capítulo
+> **70 itens** marcados como pendentes em `docs/PENDENCIAS.md` (03/12/2026). Este capítulo
 > organiza por assunto, diz **quem resolve** cada um e **por que importa**.
+>
+> O número da coluna **#** é a **linha do item dentro de `docs/PENDENCIAS.md`**, conferido em
+> 03/12/2026 — serve para achar o texto completo rápido.
 >
 > Legenda: **Ander** = só o dono pode fazer (precisa de acesso a painel externo).
 > **Claude** = pode ser feito pela equipe técnica, com o banco ou o código.
@@ -22,7 +25,7 @@
 | 10 | Rodar os avisos de segurança do Supabase depois das migrations | Claude | Confere se as regras de segurança continuam valendo |
 | 79 | Publicação automática pelo GitHub | Decisão | Hoje, publicar as funções grandes (`sync`, `ad-accounts`) exige colar o arquivo inteiro à mão — é arriscado, e por isso **elas estão mais novas no GitHub do que no ar** |
 | 140 | Publicar a função `wa-instance` | Claude | É o que habilita conectar o WhatsApp de cada cliente por QR Code |
-| 162 | Colar a função `meta-builder` v16 | Ander | Sem ela, o "Um de cada criativo" (Etapa 55.2) junta pelo nome, não pelo vídeo/imagem |
+| 163 | Colar a função `meta-builder` v16 | Ander | Sem ela, o "Um de cada criativo" (Etapa 55.2) junta pelo nome, não pelo vídeo/imagem |
 | 29 | Conferir em produção o que saiu no deploy de 13/11 | Ander | Botão "Excluir site", etiqueta "Sem uso desde", "Rastreio do contato", visão "de onde veio cada venda", criativo do link |
 
 ---
@@ -44,6 +47,9 @@
 | 36 | Corrigir as UTM da planilha da Armored | Ander | 441 linhas têm nome de campanha que não existe no Meta como está escrito |
 | 90 | Sistema de vendas: cadastrar o webhook | Ander | Quando algum cliente tiver sistema de vendas. Passo a passo em `docs/etapa-34-tracking/T3.2-VENDAS-WEBHOOK.md`, seção 10 |
 | 22 | Responde App: cadastrar o webhook | Ander | Testar formulário de outro sistema. **Não colar o Pixel no formulário** (o CRM manda pelo servidor) |
+| 162 | Instalar o código de rastreio no catálogo Tabelo da Prata e Pérola | Ander | Em 3 dias nenhum pedido chegou à função `track` e a página não carrega o `t.js` nem o Pixel. Falta ver se a Tabelo aceita código próprio (`docs/etapa-34-tracking/T5.42-ENDERECO-EXATO-DO-SITE.md`) |
+| 164 | Conferir no Meta a primeira venda sem valor | Ander | Marcar uma venda sem valor e ver no Gerenciador de Eventos se o Meta aceitou o Purchase com valor 0 (`docs/etapa-34-tracking/T5.45-VENDA-SEM-VALOR.md`) |
+| 165 | Conferir as 6 possíveis vendas da Prata e Pérola | Ander | A leitura do mês sugeriu 6 vendas: marcar ou descartar em Tracking → Painel → Conversas |
 
 ---
 
@@ -62,10 +68,9 @@
 | 114 | Adicionar as pessoas (número + apelido) de cada cliente | Ander | Sem isso, ninguém é marcado |
 | 122 | Criar um grupo só seu no WhatsApp para os avisos | Ander | A tela de Integrações precisa de um grupo escolhido |
 | 142 | Primeiro teste real da Fase A (Acollar) | Ander | Celular do cliente na mão para ler o QR Code |
-| 163 | Reconectar o WhatsApp da Prata e Pérola | Ander | Desconectado desde 24/11; sem conversas novas a IA não sugere vendas |
-| 174 | Conferir se o aviso de queda do WhatsApp chega ao admin e ao Account Manager | Ander | A função `wa-health` roda a cada 5 min e nunca foi chamada ao vivo |
+| 178 | Conferir se o aviso de queda do WhatsApp chega ao admin e ao Account Manager | Ander | A função `wa-health` roda a cada 5 min e nunca foi chamada ao vivo |
 | 123 | (Opcional) Mapear o sistema `itsmovcrm.com.br` | Ander | Precisaria de telas do sistema |
-| 167 | **Decidir** se vale buscar acesso à conta do WhatsApp Business do cliente | Decisão | Hoje as mensagens de abordagem ficam na biblioteca para copiar |
+| 171 | **Decidir** se vale buscar acesso à conta do WhatsApp Business do cliente | Decisão | Hoje as mensagens de abordagem ficam na biblioteca para copiar |
 
 ---
 
@@ -77,7 +82,7 @@
 | 99 | Criar a conta de serviço e colar a chave JSON em **Integrações → Google Sheets** | Ander | Sem a chave, não há Inteligência de Resultados |
 | 100 | Compartilhar cada planilha de cliente com o e-mail do CRM, como **Leitor** | Ander | Sem compartilhamento, a leitura volta vazia |
 | 101 | Primeira leitura real: escolher o cliente, conectar a planilha e "Atualizar agora" | Ander | É o teste final da Etapa 39 |
-| 168 | Google Cloud: ativar a **Google Drive API** e compartilhar a pasta de criativos | Ander | Habilita "Escolher do Google Drive" no rascunho |
+| 172 | Google Cloud: ativar a **Google Drive API** e compartilhar a pasta de criativos | Ander | Habilita "Escolher do Google Drive" no rascunho |
 | 124 | **Decidir** como a Agenda funciona (3 perguntas) | Decisão | Agenda da empresa ou de cada pessoa; convidar participantes; sentido da sincronização |
 | 125 | **Decidir** o escopo do Google Agenda (2 perguntas) | Decisão | Workspace ou Gmail comum; convidar clientes e Meet automático |
 | 126 | Google Cloud: Calendar API, escopo `calendar.events` e URIs `/google-agenda/retorno` | Ander | Sem isso, não há conexão de Agenda |
@@ -121,8 +126,8 @@
 | 137 | Primeira publicação real: escolher cliente/conta de teste (pausada) | Ander | — |
 | 147 | Teste real da Fase A: "Validar com o Meta" | Ander | Confere se pixels e públicos aparecem |
 | 149 | Primeira publicação real: rascunho simples e clicar em Publicar | Ander | Tem que chegar **Pausado** no Gerenciador |
-| 166 | Descartar o rascunho de teste "[TESTE CRM - PAUSADO] 001" no Gerenciador | Ander | Não é anúncio do CRM |
-| 164 | Primeira subida real da esteira em 2 conjuntos | Ander | Conferir no Gerenciador |
+| 170 | Descartar o rascunho de teste "[TESTE CRM - PAUSADO] 001" no Gerenciador | Ander | Não é anúncio do CRM |
+| 168 | Primeira subida real da esteira em 2 conjuntos | Ander | Conferir no Gerenciador |
 
 ---
 
@@ -135,7 +140,7 @@ Estas **travam** o trabalho seguinte. Cada uma tem um caminho recomendado na doc
 | 120 | Como marcar pessoas (@) no envio automático | Guardar o identificador em tabela protegida |
 | 124 | Agenda da empresa ou de cada pessoa? Convida participantes? Sentido da sincronização? | Só CRM → Google |
 | 125 | Workspace ou Gmail comum? Convida clientes e Meet automático? | — |
-| 167 | Vale buscar acesso à conta do WhatsApp Business do cliente? | Decisão do dono |
+| 171 | Vale buscar acesso à conta do WhatsApp Business do cliente? | Decisão do dono |
 | 25 | Ligação com GoHighLevel e Kommo (stand-by) | O modelo "Metrik" serve: hash, token no cofre, sem contato duplicado |
 | 79 | Publicação automática pelo GitHub? | Resolve o descompasso entre GitHub e produção |
 | 91 | App no Tech Provider do Meta? | Necessário para anúncio de WhatsApp |

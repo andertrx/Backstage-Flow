@@ -1,7 +1,7 @@
 # 4. Arquitetura técnica
 
 > Referência para quem vai mexer no código ou no banco. Números e nomes conferidos no código em
-> **01/12/2026**.
+> **03/12/2026**.
 
 ## 4.1 As três camadas
 
@@ -12,7 +12,7 @@ INTERFACE (apps/web)          React 19 · TypeScript · Vite 8 · Tailwind 4 · 
 EDGE FUNCTIONS (supabase/functions)   Deno · 25 funções · JWT do Supabase Auth
       │  service role (nunca exposto)
       ▼
-BANCO (Supabase Postgres)      ~136 tabelas · RLS em todas · funções private.* (security definer)
+BANCO (Supabase Postgres)      ~138 tabelas · RLS em todas · funções private.* (security definer)
       │
       ▼
 APIs EXTERNAS                  Meta · Google · Resend · Sheets · Agenda · WhatsApp
@@ -159,9 +159,11 @@ A limpeza vai em **lotes** (até 50 mil linhas por vez, 10 lotes) para não segu
 | Tipos | todo o projeto | `npm run typecheck` |
 | Segredos | `scripts/check-secrets.mjs` | `npm run check:secrets` — **precisa passar antes de todo commit** |
 
-> **Estado atual:** 453 testes de unidade passam; 15 arquivos de teste falham ao ser executados
-> pela raiz do repositório por causa do alias `@/` não resolvido no Vitest (problema de
-> configuração, não de código). O mesmo número de falhas ocorre na branch principal.
+> **Estado atual (03/12/2026):** 557 testes de unidade passam (224 na interface + 333 no
+> pacote compartilhado). Um arquivo de teste falha ao carregar em Windows
+> (`packages/shared/src/tracking/colunasConexoes.test.ts`): ele monta o caminho do arquivo
+> errado (`C:\C:\...`) e não chega a rodar nenhuma verificação. **É problema de configuração do
+> teste, não do código** — falha igual antes e depois das mudanças de dezembro.
 
 ## 4.7 Publicação
 

@@ -19,7 +19,7 @@ const DIR = join(RAIZ, "docs", "documentacao");
 const SAIDA = join(DIR, "Backstage-Flow-Apresentacao.pdf");
 const HTML_TEMP = join(DIR, ".apresentacao.html");
 
-const DATA = "01/12/2026";
+const DATA = "03/12/2026";
 
 /* ------------------------------------------------------------------ */
 /* Pendências lidas do arquivo (número nunca desatualiza)              */
@@ -36,9 +36,18 @@ const TEMAS = [
 ];
 
 /**
- * Conta os itens abertos em docs/PENDENCIAS.md e agrupa por tema.
+ * Contos os itens abertos em docs/PENDENCIAS.md e agrupa por tema.
  * A primeira regra que casa com o título da seção leva o item.
+ *
+ * `excecoes` vem antes: alguns itens moram numa seção de uma fase, mas
+ * tratam de outro assunto — sem isso o número do slide mente.
  */
+const EXCECOES = [
+  { frase: "código de rastreio no catálogo Tabelo", tema: "Tracking e Meta" },
+  { frase: "primeira venda sem valor", tema: "Tracking e Meta" },
+  { frase: "6 possíveis vendas", tema: "Tracking e Meta" },
+];
+
 async function lerPendencias() {
   const texto = await readFile(join(RAIZ, "docs", "PENDENCIAS.md"), "utf8");
   const contagem = new Map(TEMAS.map((t) => [t.rotulo, 0]));
@@ -48,7 +57,10 @@ async function lerPendencias() {
     if (/^##\s+/.test(linha)) secao = linha.replace(/^##\s+/, "");
     else if (/^- \[ \]/.test(linha)) {
       total += 1;
-      const tema = TEMAS.find((t) => t.re.test(secao));
+      const excecao = EXCECOES.find((e) => linha.includes(e.frase));
+      const tema = excecao
+        ? TEMAS.find((t) => t.rotulo === excecao.tema)
+        : TEMAS.find((t) => t.re.test(secao));
       if (tema) contagem.set(tema.rotulo, contagem.get(tema.rotulo) + 1);
     }
   }
@@ -69,11 +81,11 @@ const capa = () => `
       <h1>Backstage<span>Flow</span></h1>
       <p class="sub">Meta Ads, Google Ads, operação, tracking e o resultado —<br>tudo ligado pela origem, num sistema só.</p>
       <div class="capa-tags">
-        <span>136 tabelas</span><span>25 Edge Functions</span><span>23 telas</span><span>23 agendadores</span>
+        <span>138 tabelas</span><span>25 Edge Functions</span><span>23 telas</span><span>23 agendadores</span>
       </div>
     </div>
     <div class="capa-pe">
-      <div><em>Versão</em><strong>01/12/2026</strong></div>
+      <div><em>Versão</em><strong>03/12/2026</strong></div>
       <div class="dir"><em>Site</em><strong>www.backstageflow.com.br</strong></div>
     </div>
   </section>`;
@@ -489,7 +501,7 @@ SLIDES.push(slide(
        <div class="camada c3">
          <div class="t">Banco</div>
          <div class="d">Postgres com RLS ligado em todas as tabelas</div>
-         <div class="tags"><span>136 tabelas</span><span>funções security definer</span><span>partições mensais</span></div>
+         <div class="tags"><span>138 tabelas</span><span>funções security definer</span><span>partições mensais</span></div>
        </div>
        <div class="camada c4">
          <div class="t">APIs oficiais</div>
@@ -599,16 +611,16 @@ SLIDES.push(slide(
 SLIDES.push(slide(
   10,
   "O sistema em números",
-  "Medido no código e no banco em 01/12/2026.",
+  "Medido no código e no banco em 03/12/2026.",
   `<div class="grade g4">
-     <div class="card"><div class="metrica"><div class="n">136</div><div class="r">tabelas no banco, com RLS em todas</div></div></div>
+     <div class="card"><div class="metrica"><div class="n">138</div><div class="r">tabelas no banco, com RLS em todas</div></div></div>
      <div class="card"><div class="metrica"><div class="n">25</div><div class="r">Edge Functions</div></div></div>
      <div class="card"><div class="metrica"><div class="n">23</div><div class="r">agendadores automáticos</div></div></div>
      <div class="card"><div class="metrica"><div class="n">23</div><div class="r">telas no menu</div></div></div>
    </div>
    <div class="grade g4" style="margin-top:16px">
      <div class="card"><div class="metrica"><div class="n">49</div><div class="r">etapas documentadas</div></div></div>
-     <div class="card"><div class="metrica"><div class="n">453</div><div class="r">testes de unidade passando</div></div></div>
+     <div class="card"><div class="metrica"><div class="n">557</div><div class="r">testes de unidade passando</div></div></div>
      <div class="card"><div class="metrica"><div class="n">~120</div><div class="r">arquivos de teste de navegador</div></div></div>
      <div class="card"><div class="metrica"><div class="n">56</div><div class="r">páginas de documentação</div></div></div>
    </div>

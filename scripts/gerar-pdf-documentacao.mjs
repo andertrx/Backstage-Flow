@@ -27,7 +27,7 @@ const CAPA = {
     "Visão geral do produto, mapa completo das telas, papéis e permissões, arquitetura técnica, " +
     "passo a passo para conectar cada serviço externo, o que é guardado e por quanto tempo, e " +
     "as pendências em aberto.",
-  data: "01/12/2026",
+  data: "03/12/2026",
 };
 
 /** Ordem dos capítulos. O 00-INDICE é o sumário e entra no PDF como primeira parte. */
@@ -86,7 +86,7 @@ const RESUMOS = {
   "04-ARQUITETURA-TECNICA.md": "Banco, Edge Functions, agendadores, prazos de guarda, testes, publicação e o que está no ar",
   "05-INTEGRACOES.md": "Passo a passo de cada conexão: Meta Ads, Google Ads, Google Cloud, Sheets, Agenda, WhatsApp, Resend, Anthropic, Supabase e MCP",
   "06-DADOS-PRIVACIDADE-SEGURANCA.md": "O que é guardado, por quanto tempo, quem vê, LGPD e o que o CRM nunca faz",
-  "07-PENDENCIAS.md": "68 itens em aberto, organizados por assunto, com quem resolve cada um",
+  "07-PENDENCIAS.md": "70 itens em aberto, organizados por assunto, com quem resolve cada um",
   "08-GLOSARIO.md": "As palavras do negócio, do jeito que o sistema as usa",
 };
 

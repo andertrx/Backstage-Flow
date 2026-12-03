@@ -3,7 +3,7 @@
 > **CRM da agência de tráfego pago** — Meta Ads, Google Ads, histórico, saldo, alertas,
 > relatórios, dashboard do cliente, tracking/CAPI e Central de Operações.
 >
-> Estado do sistema: **01/12/2026**. Documentação gerada a partir do código, do banco e das
+> Estado do sistema: **03/12/2026**. Documentação gerada a partir do código, do banco e das
 > 49 etapas do projeto.
 
 ---
@@ -16,7 +16,7 @@
 **Se você for mexer no sistema:** capítulos [4](04-ARQUITETURA-TECNICA.md),
 [3](03-PERMISSOES-E-PAPEIS.md) e [6](06-DADOS-PRIVACIDADE-SEGURANCA.md).
 
-**Se você quiser saber o que falta:** [Capítulo 7](07-PENDENCIAS.md) — 68 itens, com quem
+**Se você quiser saber o que falta:** [Capítulo 7](07-PENDENCIAS.md) — 70 itens, com quem
 resolve cada um.
 
 ---
@@ -31,7 +31,7 @@ resolve cada um.
 | 4 | [Arquitetura técnica](04-ARQUITETURA-TECNICA.md) | Banco, Edge Functions, agendadores, prazos de guarda, testes, publicação, o que está no ar e o que não está |
 | 5 | [Conectar os serviços externos](05-INTEGRACOES.md) | **Passo a passo de cada conexão**: Meta Ads, Google Ads, Google Cloud, Sheets, Agenda, WhatsApp (3 modos), Resend, Vercel, Anthropic, Supabase, MCP |
 | 6 | [Dados, privacidade e segurança](06-DADOS-PRIVACIDADE-SEGURANCA.md) | O que é guardado, por quanto tempo, quem vê, LGPD, o que o CRM nunca faz |
-| 7 | [Pendências em aberto](07-PENDENCIAS.md) | 68 itens, organizados por assunto, com quem resolve cada um |
+| 7 | [Pendências em aberto](07-PENDENCIAS.md) | 70 itens, organizados por assunto, com quem resolve cada um |
 | 8 | [Glossário](08-GLOSARIO.md) | As palavras do negócio, do jeito que o sistema as usa |
 
 ---
@@ -43,14 +43,14 @@ resolve cada um.
 | Telas no menu | 23, em 5 grupos |
 | Papéis | 7 |
 | Permissões | 24 (do CRM) + 4 (da Central) |
-| Tabelas no banco | 136 |
+| Tabelas no banco | 138 |
 | Edge Functions | 25 |
 | Agendadores (cron) | 23 |
 | Plataformas de anúncio | 2 (Meta Ads, Google Ads) |
 | Etapas documentadas | 49 |
 | Testes de navegador | ~120 arquivos |
-| Testes de unidade | 453 passando |
-| Itens em aberto | 68 |
+| Testes de unidade | 557 passando |
+| Itens em aberto | 70 |
 
 ---
 
