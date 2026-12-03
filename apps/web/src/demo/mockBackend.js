@@ -2211,6 +2211,34 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       return res(200, [db.waAiSettings]);
     }
     // 02/12/2026: análise da IA na hora (mesmas regras de private.wa_ai_run_now_impl). O simulador termina na hora.
+    // Etapa 56: último contato pelos grupos. db.grupoContato = linhas já prontas (cliente, grupo, datas por lado);
+    // admin/gestor veem todas; os outros só as dos clientes de que são AM (db.waAiAmClients).
+    if (url.includes("/rest/v1/rpc/grupo_contato_lista")) {
+      const ok = (cid) => ["admin", "gestor"].includes(role) || (db.waAiAmClients ?? []).includes(cid);
+      return res(200, (db.grupoContato ?? []).filter((l) => ok(l.cliente_id)));
+    }
+    if (url.includes("/rest/v1/wa_equipe_numeros")) {
+      if (!["admin", "gestor"].includes(role)) return res(200, []);
+      return res(200, (db.equipeNumeros ?? []).filter((n) => !n.arquivado_em));
+    }
+    if (url.includes("/rest/v1/rpc/wa_equipe_numero_salvar")) {
+      const p = parse();
+      if (role !== "admin") return res(403, { code: "42501", message: "Só o administrador cadastra os números da equipe." });
+      const dig = String(p.p_telefone ?? "").replace(/\D/g, "");
+      if (dig.length < 10 || dig.length > 15) return res(400, { code: "22023", message: "Informe o telefone com DDD (ex.: 67 99999-9999)." });
+      db.equipeNumeros ??= [];
+      if (db.equipeNumeros.some((n) => !n.arquivado_em && n.cauda === dig.slice(-8))) return res(409, { code: "23505", message: "Este número já está cadastrado." });
+      const id = `eq-${db.equipeNumeros.length + 1}`;
+      db.equipeNumeros.push({ id, nome: String(p.p_nome).trim(), cauda: dig.slice(-8), created_at: new Date().toISOString(), arquivado_em: null });
+      return res(200, id);
+    }
+    if (url.includes("/rest/v1/rpc/wa_equipe_numero_arquivar")) {
+      const p = parse();
+      if (role !== "admin") return res(403, { code: "42501", message: "Só o administrador mexe nos números da equipe." });
+      const n = (db.equipeNumeros ?? []).find((x) => x.id === p.p_id);
+      if (n) n.arquivado_em = new Date().toISOString();
+      return res(204);
+    }
     // Clientes com o botão: admin/gestor veem todos com a IA ligada; Equipe só os de que é AM (db.waAiAmClients).
     if (url.includes("/rest/v1/rpc/wa_ai_run_clients")) {
       const ok = (cid) => ["admin", "gestor"].includes(role) || (db.waAiAmClients ?? []).includes(cid);

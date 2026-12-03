@@ -230,6 +230,7 @@ O projeto é construído em etapas. A documentação de cada etapa fica em [`doc
 - [Desativar cliente (para sincronização, alertas, planilha, e-mail, acesso e tracking)](docs/CLIENTE-DESATIVADO.md) ✅ 23/10
 - [Contas ativas × clientes desativados e Excluir cliente](docs/CLIENTE-DESATIVADO.md#contas-ativas--desativadas-e-excluir-cliente-23102026-à-tarde) ✅ 23/10
 - [Etapa 55 — Criativos ativos com o link do Instagram (teste e tela)](docs/etapa-55-criativos-ativos/55.2-TELA-CRIATIVOS-ATIVOS.md) ✅ 01/12
+- [Etapa 56 — Último contato com o cliente (grupos do WhatsApp, verde/amarelo/vermelho no Dashboard)](docs/etapa-56-ultimo-contato/56-ULTIMO-CONTATO-COM-O-CLIENTE.md) ✅ 03/12 — funcionando com dados reais
 - [Desativado sai de todas as telas do dia a dia (Monitoramento, Sincronização, Campanhas, Relatórios, Meta/Google Ads)](docs/CLIENTE-DESATIVADO.md#desativado-sai-de-todas-as-telas-do-dia-a-dia-30112026) ✅ 30/11
 
 ## Estrutura

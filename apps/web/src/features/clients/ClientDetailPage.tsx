@@ -1,4 +1,5 @@
 import { can, formatCnpj, formatPhone, opsCan, PLATFORMS } from "@backstage/shared";
+import { UltimoContatoLinha } from "@/features/client-contact/UltimoContato.tsx";
 import { ArrowLeft, CalendarDays, ClipboardList, History, Info as InfoIcon, LayoutDashboard, Pencil, Power, PowerOff, Radar, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
@@ -145,6 +146,8 @@ export function ClientDetailPage() {
             <ClientStatusBadge status={client.status} />
           </div>
           {client.company && <p className="mt-1 text-sm text-slate-500">{client.company}</p>}
+          {/* Etapa 56: último contato pelo grupo de WhatsApp do cliente */}
+          <div className="mt-2"><UltimoContatoLinha clientId={client.id} /></div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link

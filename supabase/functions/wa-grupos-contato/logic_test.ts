@@ -64,3 +64,16 @@ Deno.test("diagnóstico só com números e formatos, sem texto nem telefone", ()
   assertEquals(d.formatos, { eu: 1, codigo_interno: 1, telefone: 1 });
   assertEquals(JSON.stringify(d).includes("5511900001111") || JSON.stringify(d).includes("secreto"), false);
 });
+
+Deno.test("aviso do WhatsApp: só mensagens de grupo, sem texto; particular e outros eventos são descartados", async () => {
+  const { eventosDeGrupo } = await import("./logic.ts");
+  const grupo = msg({ key: { remoteJid: "120363111111111111@g.us", participant: "5511900001111@s.whatsapp.net" } });
+  const particular = msg({ key: { remoteJid: "5511900001111@s.whatsapp.net" } });
+  const r = eventosDeGrupo({ event: "messages.upsert", instance: "backstage", data: grupo });
+  assertEquals(r, [{ grupo_id: "120363111111111111@g.us", at: new Date(Math.floor(T / 1000) * 1000).toISOString(), from_me: false, cauda: "00001111" }]);
+  assertEquals(eventosDeGrupo({ event: "MESSAGES_UPSERT", data: [grupo, particular] }).length, 1);
+  assertEquals(eventosDeGrupo({ event: "messages.upsert", data: particular }), []);
+  assertEquals(eventosDeGrupo({ event: "connection.update", data: grupo }), []);
+  assertEquals(eventosDeGrupo({ event: "messages.upsert", data: msg({ key: { remoteJid: "120363111111111111@g.us" }, messageType: "reactionMessage" }) }), []);
+  assertEquals(JSON.stringify(r).includes("secreto") || JSON.stringify(r).includes("5511900001111"), false);
+});

@@ -8,6 +8,7 @@ import { MetaIntegrationCard } from "./MetaIntegrationCard.tsx";
 import { WaAvisosCard } from "./WaAvisosCard.tsx";
 import { WaAvisosSetoresCard } from "./WaAvisosSetoresCard.tsx";
 import { WaGatewayCard } from "./WaGatewayCard.tsx";
+import { EquipeNumerosCard } from "@/features/client-contact/EquipeNumerosCard.tsx";
 import { WhatsAppAppCard } from "./WhatsAppAppCard.tsx";
 
 /**
@@ -49,6 +50,7 @@ export function IntegrationsPage() {
         <WaGatewayCard />
         <WaAvisosCard />
         <WaAvisosSetoresCard />
+        <EquipeNumerosCard />
       </Secao>
       <Secao id="dados" titulo="Dados" texto="Envio de números para planilhas.">
         <GoogleSheetsCard />

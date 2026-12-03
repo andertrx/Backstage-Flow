@@ -144,3 +144,31 @@ export function forma(v: unknown, nivel = 0): unknown {
   if (typeof v === "boolean") return v; // configurações (sim/não) podem aparecer
   return typeof v;
 }
+
+/** Uma mensagem de grupo pronta para o banco: só grupo, data, se foi o número da agência e os 8 últimos dígitos de quem mandou. */
+export interface EventoGrupo { grupo_id: string; at: string; from_me: boolean; cauda: string | null }
+
+const GRUPO = /^[0-9A-Za-z._-]{5,60}@g\.us$/;
+
+/**
+ * Aviso (webhook) do servidor de WhatsApp → mensagens de GRUPO, sem texto. Conversas particulares e outros eventos são descartados aqui.
+ * Formatos aceitos: { data: {...} }, { data: [...] } e { data: { messages: [...] } }.
+ */
+export function eventosDeGrupo(payload: unknown): EventoGrupo[] {
+  const p = obj(payload);
+  if (!p) return [];
+  const ev = typeof p.event === "string" ? p.event.toLowerCase().replace(/_/g, ".") : "";
+  if (ev && ev !== "messages.upsert") return [];
+  const d = p.data;
+  const lista: unknown[] = Array.isArray(d) ? d : obj(d) && Array.isArray(obj(d)!.messages) ? (obj(d)!.messages as unknown[]) : d ? [d] : [];
+  const out: EventoGrupo[] = [];
+  for (const raw of lista.slice(0, 200)) {
+    const key = obj(obj(raw)?.key);
+    const jid = key && typeof key.remoteJid === "string" ? key.remoteJid : "";
+    if (!GRUPO.test(jid)) continue;
+    const m = lerMensagem(raw);
+    if (!m) continue;
+    out.push({ grupo_id: jid, at: new Date(m.at).toISOString(), from_me: m.fromMe, cauda: m.phone ? caudaEquipe(m.phone) : null });
+  }
+  return out;
+}

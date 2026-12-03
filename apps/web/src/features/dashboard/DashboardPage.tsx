@@ -11,6 +11,7 @@ import { useActiveClients } from "@/features/clients/api.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { useDashboardSummary } from "./api.ts";
 import { ChartsSection } from "./ChartsSection.tsx";
+import { UltimoContatoCard } from "@/features/client-contact/UltimoContato.tsx";
 import { CurrencyTabs } from "./CurrencyTabs.tsx";
 import { resolveFilterPeriod } from "./filters.ts";
 import { FiltersBar } from "./FiltersBar.tsx";
@@ -92,6 +93,8 @@ export function DashboardPage() {
       <OpsShortcut />
       {/* Etapa 37.6: alertas de desempenho abertos (respeita o cliente e a plataforma escolhidos). */}
       <MonitorShortcut clientId={filters.clientId} platform={filters.platform} />
+      {/* Etapa 56: último contato com o cliente pelos grupos de WhatsApp (verde/amarelo/vermelho). */}
+      <UltimoContatoCard clientId={filters.clientId} />
 
       <FiltersBar filters={filters} period={period} clients={clients} onChange={setFilters} onClear={clear} />
       <DataFreshness clientId={filters.clientId} platform={filters.platform} accountId={filters.accountId} />
