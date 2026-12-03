@@ -2229,8 +2229,15 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       db.equipeNumeros ??= [];
       if (db.equipeNumeros.some((n) => !n.arquivado_em && n.cauda === dig.slice(-8))) return res(409, { code: "23505", message: "Este número já está cadastrado." });
       const id = `eq-${db.equipeNumeros.length + 1}`;
-      db.equipeNumeros.push({ id, nome: String(p.p_nome).trim(), cauda: dig.slice(-8), created_at: new Date().toISOString(), arquivado_em: null });
+      if (p.p_principal) db.equipeNumeros.forEach((n) => { if (!n.arquivado_em) n.principal = false; });
+      db.equipeNumeros.push({ id, nome: String(p.p_nome).trim(), cauda: dig.slice(-8), created_at: new Date().toISOString(), arquivado_em: null, principal: !!p.p_principal });
       return res(200, id);
+    }
+    if (url.includes("/rest/v1/rpc/wa_equipe_numero_principal")) {
+      const p = parse();
+      if (role !== "admin") return res(403, { code: "42501", message: "Só o administrador mexe nos números da equipe." });
+      (db.equipeNumeros ?? []).forEach((n) => { if (!n.arquivado_em) n.principal = n.id === p.p_id; });
+      return res(204);
     }
     if (url.includes("/rest/v1/rpc/wa_equipe_numero_arquivar")) {
       const p = parse();

@@ -15,6 +15,9 @@ export interface ContatoLinha {
   ultima_time_em: string | null;
   ultima_cliente_em: string | null;
   ultima_manual_em?: string | null;
+  /** Etapa 58: nome cadastrado de quem da agência mandou a última mensagem (principal / time). Sem nome = não identificado. */
+  ultima_voce_nome?: string | null;
+  ultima_time_nome?: string | null;
   desde: string | null;
 }
 
@@ -23,6 +26,8 @@ export interface ContatoResumo {
   lado: ContatoLado | null;
   dias: number | null;
   cor: ContatoCor;
+  /** Etapa 58: nome de quem da agência mandou (quando cadastrado). */
+  quem?: string | null;
 }
 
 const TZ = "America/Sao_Paulo";
@@ -43,14 +48,15 @@ export function corDoContato(dias: number | null): ContatoCor {
 }
 
 /** A mensagem mais recente de qualquer lado (você, time ou cliente) decide a cor; o lado diz quem mandou. */
-export function resumoContato(l: Pick<ContatoLinha, "ultima_voce_em" | "ultima_time_em" | "ultima_cliente_em" | "ultima_manual_em">, now = Date.now()): ContatoResumo {
+export function resumoContato(l: Pick<ContatoLinha, "ultima_voce_em" | "ultima_time_em" | "ultima_cliente_em" | "ultima_manual_em" | "ultima_voce_nome" | "ultima_time_nome">, now = Date.now()): ContatoResumo {
   // Em empate, vale a mensagem real (a data informada à mão vem por último).
   const lados: [ContatoLado, string | null][] = [["voce", l.ultima_voce_em], ["time", l.ultima_time_em], ["cliente", l.ultima_cliente_em], ["manual", l.ultima_manual_em ?? null]];
   let best: [ContatoLado, string] | null = null;
   for (const [lado, at] of lados) if (at && (!best || Date.parse(at) > Date.parse(best[1]))) best = [lado, at];
   if (!best) return { ultima: null, lado: null, dias: null, cor: "sem_dado" };
   const dias = diasDesde(best[1], now);
-  return { ultima: best[1], lado: best[0], dias, cor: corDoContato(dias) };
+  const quem = best[0] === "voce" ? l.ultima_voce_nome ?? null : best[0] === "time" ? l.ultima_time_nome ?? null : null;
+  return { ultima: best[1], lado: best[0], dias, cor: corDoContato(dias), ...(quem ? { quem } : {}) };
 }
 
 const ORDEM: Record<ContatoCor, number> = { vermelho: 0, amarelo: 1, sem_dado: 2, verde: 3 };
@@ -63,13 +69,21 @@ export function ordenarContatos<T extends ContatoLinha>(linhas: readonly T[], no
 
 export const LADO_ROTULO: Record<ContatoLado, string> = { voce: "você", time: "time da agência", cliente: "cliente", manual: "informado à mão" };
 
+/** Quem mandou, em palavras: o nome cadastrado quando houver ("Ander", "Ana (time)"); senão "você" / "time da agência" / "cliente". */
+export function quemContato(r: Pick<ContatoResumo, "lado" | "quem">): string {
+  if (!r.lado) return "";
+  if (r.lado === "voce") return r.quem ?? LADO_ROTULO.voce;
+  if (r.lado === "time") return r.quem ? `${r.quem} (time)` : LADO_ROTULO.time;
+  return LADO_ROTULO[r.lado];
+}
+
 /** Texto curto: "hoje · você", "há 3 dias · cliente", "sem mensagem desde 03/12". */
 export function textoContato(r: ContatoResumo, desde: string | null): string {
   if (r.dias == null || !r.lado) {
     return desde ? `sem mensagem desde ${new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit" }).format(new Date(desde))}` : "sem mensagem";
   }
   const quando = r.dias === 0 ? "hoje" : r.dias === 1 ? "ontem" : `há ${r.dias} dias`;
-  return `${quando} · ${LADO_ROTULO[r.lado]}`;
+  return `${quando} · ${quemContato(r)}`;
 }
 
 /* ---------------- Etapa 57: régua de dias (gráfico da aba Relacionamento) ---------------- */

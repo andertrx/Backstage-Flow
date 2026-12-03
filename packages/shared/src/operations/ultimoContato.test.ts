@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contagemPorCor, corDoContato, dataHoraBr, diasDesde, faixaNaRegua, filtrarContatos, ordenarContatos, posicaoNaRegua, REGUA_FAIXAS, REGUA_MARCAS, resumoContato, textoContato } from "./ultimoContato.ts";
+import { contagemPorCor, corDoContato, dataHoraBr, diasDesde, faixaNaRegua, filtrarContatos, ordenarContatos, posicaoNaRegua, REGUA_FAIXAS, REGUA_MARCAS, quemContato, resumoContato, textoContato } from "./ultimoContato.ts";
 
 // 03/12/2026 13:00 em Brasília
 const NOW = Date.parse("2026-12-03T16:00:00Z");
@@ -76,5 +76,18 @@ describe("último contato (Etapa 56)", () => {
 
   it("data e hora no horário de Brasília", () => {
     expect(dataHoraBr("2026-12-02T14:50:05Z")).toBe("02/12 às 11:50");
+  });
+
+  it("mostra o nome de quem da agência mandou (principal e time) e cai no rótulo antigo sem nome", () => {
+    const base = { ultima_voce_em: null, ultima_time_em: null, ultima_cliente_em: null, ultima_manual_em: null };
+    const ontem = "2026-12-02T15:00:00Z";
+    const voce = resumoContato({ ...base, ultima_voce_em: ontem, ultima_voce_nome: "Ander" }, NOW);
+    expect(quemContato(voce)).toBe("Ander");
+    expect(textoContato(voce, null)).toBe("ontem · Ander");
+    const time = resumoContato({ ...base, ultima_time_em: ontem, ultima_time_nome: "Ana" }, NOW);
+    expect(quemContato(time)).toBe("Ana (time)");
+    expect(quemContato(resumoContato({ ...base, ultima_time_em: ontem }, NOW))).toBe("time da agência");
+    expect(quemContato(resumoContato({ ...base, ultima_voce_em: ontem }, NOW))).toBe("você");
+    expect(quemContato(resumoContato({ ...base, ultima_cliente_em: ontem, ultima_time_nome: "Ana" }, NOW))).toBe("cliente");
   });
 });

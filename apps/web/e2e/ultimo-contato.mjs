@@ -11,15 +11,15 @@ const DESDE = new Date(Date.now() - 2 * 3600_000).toISOString();
 const client = (id, name) => ({ id, name, company: null, cnpj: null, owner_name: null, phone: null, email: null, notes: null, status: "ativo",
   timezone: "America/Sao_Paulo", is_demo: false, created_at: "2026-01-01T00:00:00Z", updated_at: "", created_by: null });
 const C = (n) => `e0000000-0000-4000-8000-00000000560${n}`;
-const linha = (n, nome, o = {}) => ({ cliente_id: C(n), cliente_nome: nome, grupo_nome: `Grupo ${nome}`, ultima_voce_em: o.v ?? null, ultima_time_em: o.t ?? null, ultima_cliente_em: o.c ?? null, ultima_manual_em: o.m ?? null, desde: DESDE });
+const linha = (n, nome, o = {}) => ({ cliente_id: C(n), cliente_nome: nome, grupo_nome: `Grupo ${nome}`, ultima_voce_em: o.v ?? null, ultima_time_em: o.t ?? null, ultima_cliente_em: o.c ?? null, ultima_manual_em: o.m ?? null, ultima_voce_nome: o.vn ?? null, ultima_time_nome: o.tn ?? null, desde: DESDE });
 function seed(db) {
   db.clients.push(client(C(1), "Verde Ltda"), client(C(2), "Amarelo SA"), client(C(3), "Vermelho ME"), client(C(4), "Sem Mensagem"), client(C(5), "Time Fala"));
   db.grupoContato = [
-    linha(1, "Verde Ltda", { v: ago(1) }),
+    linha(1, "Verde Ltda", { v: ago(1), vn: "Ander" }),
     linha(2, "Amarelo SA", { c: ago(3), v: ago(6) }),
     linha(3, "Vermelho ME", { c: ago(7) }),
     linha(4, "Sem Mensagem", { m: ago(4) }),
-    linha(5, "Time Fala", { t: ago(0.1), c: ago(8) }),
+    linha(5, "Time Fala", { t: ago(0.1), c: ago(8), tn: "Ana" }),
   ];
 }
 
@@ -38,8 +38,8 @@ function seed(db) {
   const txt = await card.innerText();
   check(txt.includes("Vermelho ME") && txt.includes("há 7 dias · cliente"), "vermelho: há 7 dias · cliente");
   check(txt.includes("há 3 dias · cliente"), "amarelo: a mensagem mais recente (do cliente) decide");
-  check(txt.includes("hoje · time da agência"), "mensagem do time deixa verde, mas aparece como time da agência");
-  check(txt.includes("ontem · você"), "mensagem sua: ontem · você");
+  check(txt.includes("hoje · Ana (time)"), "mensagem do time deixa verde e aparece com o nome de quem mandou");
+  check(txt.includes("ontem · Ander"), "mensagem do número principal aparece com o nome cadastrado");
   check(txt.includes("Relatórios automáticos não contam"), "o quadro avisa que relatórios automáticos não contam");
   const resumo = (await card.getByTestId("ultimo-contato-resumo").innerText()).replace(/\s+/g, " ");
   check(resumo.includes("1 5 dias ou mais") && resumo.includes("2 3 a 4 dias") && resumo.includes("2 até 2 dias") && resumo.includes("0 sem mensagem"), `resumo por cor (${resumo.replace(/\n/g, " ")})`);
@@ -60,6 +60,16 @@ function seed(db) {
   await eq.getByTestId("equipe-numero").first().waitFor();
   check((await eq.innerText()).includes("Ana (gestora)") && (await eq.innerText()).includes("final 2222"), "admin cadastra o número da equipe (mostra só o final)");
   check(db.equipeNumeros[0].cauda === "91112222" && !JSON.stringify(db.equipeNumeros).includes("67991112222"), "só os 8 últimos dígitos são guardados");
+  // Número principal: o do Ander; marcar outro principal desmarca o anterior
+  await eq.getByLabel("Nome").fill("Ander");
+  await eq.getByLabel("WhatsApp com DDD").fill("67 98888-6623");
+  await eq.getByTestId("equipe-principal-check").check();
+  await eq.getByTestId("equipe-numero-salvar").click();
+  await eq.getByTestId("equipe-principal").waitFor();
+  check((await eq.getByTestId("equipe-principal").count()) === 1 && db.equipeNumeros.find((n) => n.nome === "Ander").principal === true, "o número principal fica marcado");
+  await eq.getByTestId("equipe-numero").filter({ hasText: "Ana (gestora)" }).getByTestId("equipe-tornar-principal").click();
+  await eq.getByTestId("equipe-numero").filter({ hasText: "Ana (gestora)" }).getByTestId("equipe-principal").waitFor();
+  check((await eq.getByTestId("equipe-principal").count()) === 1 && db.equipeNumeros.find((n) => n.nome === "Ana (gestora)").principal === true, "tornar outro principal desmarca o anterior (só um)");
   await eq.getByLabel("Nome").fill("Repetido");
   await eq.getByLabel("WhatsApp com DDD").fill("67 99111-2222");
   await eq.getByTestId("equipe-numero-salvar").click();

@@ -1,5 +1,5 @@
 import {
-  type ContatoFiltro, contagemPorCor, dataHoraBr, faixaNaRegua, filtrarContatos, LADO_ROTULO, ordenarContatos, posicaoNaRegua,
+  type ContatoFiltro, contagemPorCor, dataHoraBr, faixaNaRegua, filtrarContatos, ordenarContatos, posicaoNaRegua, quemContato,
   REGUA_FAIXAS, REGUA_MARCAS, textoContato,
 } from "@backstage/shared";
 import { Bell, ChevronsRight, HeartHandshake, Search, Table2, BarChart3 } from "lucide-react";
@@ -171,7 +171,7 @@ function ReguaLinha({ l }: { l: Linha }) {
             <span role="tooltip" className={cn("pointer-events-none absolute bottom-full z-10 mb-1 hidden w-max max-w-[16rem] rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow-lg group-hover:block group-focus-within:block", lado)}>
               <b className="block font-medium">{l.cliente_nome}</b>
               {l.grupo_nome && <span className="block opacity-80">{l.grupo_nome}</span>}
-              <span className="block">{quando ? `Última mensagem: ${quando}` : "Sem mensagem"}{r.lado ? ` · ${LADO_ROTULO[r.lado]}` : ""}</span>
+              <span className="block">{quando ? `Última mensagem: ${quando}` : "Sem mensagem"}{r.lado ? ` · ${quemContato(r)}` : ""}</span>
               <span className="block opacity-80">{COR[r.cor].curto}</span>
             </span>
           </>
@@ -204,7 +204,7 @@ function Tabela({ linhas }: { linhas: Linha[] }) {
                 <td className="px-4 py-2.5 font-medium text-slate-900"><Link to={`/clientes/${l.cliente_id}`} className="hover:text-blue-700">{l.cliente_nome}</Link></td>
                 <td className="px-4 py-2.5"><span className={cn("inline-flex items-center gap-1.5 text-xs font-medium", COR[l.resumo.cor].text)}><ContatoIcone cor={l.resumo.cor} className="size-3.5" /> {COR[l.resumo.cor].curto}</span></td>
                 <td className="px-4 py-2.5 tabular-nums text-slate-700">{l.resumo.ultima ? dataHoraBr(l.resumo.ultima) : "—"}</td>
-                <td className="px-4 py-2.5 text-slate-700">{l.resumo.lado ? LADO_ROTULO[l.resumo.lado] : "—"}</td>
+                <td className="px-4 py-2.5 text-slate-700">{l.resumo.lado ? quemContato(l.resumo) : "—"}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums text-slate-700">{l.resumo.dias ?? "—"}</td>
                 <td className="px-4 py-2.5 text-slate-500">{l.grupo_nome ?? "—"}</td>
               </tr>
