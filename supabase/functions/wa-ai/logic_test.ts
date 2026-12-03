@@ -41,3 +41,15 @@ Deno.test("chamada à Anthropic: manda chave, modelo e a conversa; 401 vira erro
   const bad = (async () => new Response("{}", { status: 401 })) as unknown as typeof fetch;
   assertEquals(await askClaude({ apiKey: "x", model: "m" }, "c", bad), { ok: false, status: 401, auth: true });
 });
+
+Deno.test("03/12: rodadas — acaba sem pendentes, para no teto de 500 e continua no meio", async () => {
+  const { nextStep, capNote, NIGHT_CAP } = await import("./logic.ts");
+  assertEquals(nextStep({ pendentes: 0, total: 30, round: 0, falhou: false }), "fim");
+  assertEquals(nextStep({ pendentes: 10, total: 30, round: 0, falhou: true }), "fim");
+  assertEquals(nextStep({ pendentes: 10, total: 30, round: 0, falhou: false }), "continuar");
+  assertEquals(nextStep({ pendentes: 10, total: NIGHT_CAP, round: 3, falhou: false }), "teto");
+  assertEquals(nextStep({ pendentes: 10, total: 30, round: 39, falhou: false }), "teto");
+  assertEquals(capNote(0, false), null);
+  assertStringIncludes(capNote(12, false) ?? "", "12 conversa(s) para a próxima noite");
+  assertStringIncludes(capNote(12, true) ?? "", "Peça de novo");
+});

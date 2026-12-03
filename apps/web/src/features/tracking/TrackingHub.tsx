@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn.ts";
 import { useSearchParamsUpdater } from "@/lib/useSearchParamsUpdater.ts";
 import { useTrackingContainers, useWaAiSettings, useWaSuggestions, useWhatsAppConnections } from "./api.ts";
 import { suggestionsStatus } from "./suggestionsStatus.ts";
+import { WaAiRunNow } from "./WaAiRunNow.tsx";
 import { ConfigSection, SectionIndex } from "@/components/ui/section.tsx";
 import { ApagarHistoricoCard } from "./ApagarHistoricoCard.tsx";
 import { ConversationsPanel } from "./ConversationsPage.tsx";
@@ -178,6 +179,8 @@ export function TrackingHub() {
               </div>
             </details>
           )}
+          {/* 02/12/2026: análise da IA na hora, sempre visível com o cliente escolhido (celular e computador). */}
+          {tab === "conversas" && sugestoesNasConversas && clientId && <WaAiRunNow clientId={clientId} />}
 
           {needsClient && !clientId ? (
             <Card className="p-6 text-sm text-slate-600" data-testid="tracking-pick-client">

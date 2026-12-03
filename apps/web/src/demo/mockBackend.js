@@ -1679,9 +1679,9 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       const k = db.contacts.find((x) => x.id === p.p_id);
       if (!k || !canMarkContacts(k.client_id)) return res(403, { code: "42501", message: "Contato não encontrado ou sem permissão." });
       const out = {};
-      const send = (name) => {
+      const send = (name, value = p.p_value) => {
         if (!k.container_id) return "sem_site";
-        db.contactQueue.push({ contact_id: k.id, event_name: name, ...(name === "Purchase" ? { value: p.p_value, currency: p.p_currency } : {}) });
+        db.contactQueue.push({ contact_id: k.id, event_name: name, ...(name === "Purchase" ? { value, currency: p.p_currency } : {}) });
         return "ok";
       };
       if (p.p_profile && p.p_profile !== k.profile_id) {
@@ -1697,17 +1697,20 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
         const st = db.contactStages.find((x) => x.id === p.p_stage && x.client_id === k.client_id);
         let r = null;
         if (st.kind === "ganha") {
-          if (p.p_value == null || !/^[A-Z]{3}$/.test(p.p_currency ?? "")) return res(400, { code: "22023", message: "Informe o valor e a moeda da venda." });
+          if (p.p_sem_valor && p.p_value != null) return res(400, { code: "22023", message: "Informe o valor OU marque \"sem valor\", não os dois." });
+          if ((p.p_value == null && !p.p_sem_valor) || !/^[A-Z]{3}$/.test(p.p_currency ?? "")) return res(400, { code: "22023", message: "Informe o valor e a moeda da venda." });
           const order = p.p_order ?? `ct${k.id}-${k.sales + 1}`;
           if (db.contactHistory.some((h) => h.client_id === k.client_id && h.kind === "venda" && h.order_id === order)) {
             return res(409, { code: "23505", message: "Já existe uma venda com este nº de pedido." });
           }
           const qual = db.contactStages.find((x) => x.client_id === k.client_id && x.kind === "aberta" && x.meta_event && /^qualificad/i.test(x.name));
           if (qual && !k.meta_sent.includes(qual.meta_event)) { const q = send(qual.meta_event); if (q !== "sem_site") k.meta_sent.push(qual.meta_event); }
-          r = st.meta_event ? send("Purchase") : "ok";
+          // Sem valor (03/12/2026): o Meta recebe a compra com valor 0; o Contato guarda valor "—" (nulo).
+          r = st.meta_event ? send("Purchase", p.p_sem_valor ? 0 : p.p_value) : "ok";
           k.sales += 1;
-          contactLog(k, { kind: "venda", stage_id: st.id, value_micros: Math.round(p.p_value * 1e6), currency: p.p_currency, order_id: order,
-            meta_event: st.meta_event && r !== "sem_site" ? st.meta_event : null });
+          contactLog(k, { kind: "venda", stage_id: st.id, value_micros: p.p_sem_valor ? null : Math.round(p.p_value * 1e6), currency: p.p_currency, order_id: order,
+            meta_event: st.meta_event && r !== "sem_site" ? st.meta_event : null,
+            meta_note: p.p_sem_valor ? "Valor não informado: o Meta recebeu a compra com valor 0." : null });
         } else {
           if (st.meta_event && !k.meta_sent.includes(st.meta_event)) { r = send(st.meta_event); if (r !== "sem_site") k.meta_sent.push(st.meta_event); }
           contactLog(k, { kind: "etapa", stage_id: st.id, meta_event: r && r !== "sem_site" ? st.meta_event : null });
@@ -2206,6 +2209,37 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
     if (url.includes("/rest/v1/wa_ai_settings")) {
       if (role !== "admin") return res(200, []);
       return res(200, [db.waAiSettings]);
+    }
+    // 02/12/2026: análise da IA na hora (mesmas regras de private.wa_ai_run_now_impl). O simulador termina na hora.
+    // Clientes com o botão: admin/gestor veem todos com a IA ligada; Equipe só os de que é AM (db.waAiAmClients).
+    if (url.includes("/rest/v1/rpc/wa_ai_run_clients")) {
+      const ok = (cid) => ["admin", "gestor"].includes(role) || (db.waAiAmClients ?? []).includes(cid);
+      const ids = [...new Set((db.whatsappConnections ?? []).filter((w) => !w.excluded_at && w.enabled && w.store_messages && w.store_ack_at && w.ai_suggest && ok(w.client_id)).map((w) => w.client_id))];
+      return res(200, ids.map((id) => ({ client_id: id, client_name: db.clients.find((c) => c.id === id)?.name ?? "Cliente" })));
+    }
+    // 03/12/2026: contagem antes de gastar. O simulador usa db.waAiPendentes (padrão 5); depois de uma análise, zera (já lidas).
+    if (url.includes("/rest/v1/rpc/wa_ai_count")) {
+      const p = parse();
+      if (!["admin", "gestor"].includes(role) && !(db.waAiAmClients ?? []).includes(p.p_client)) return res(403, { code: "42501", message: "Só administrador, gestor ou o Account Manager do cliente podem pedir a análise." });
+      const lidas = (db.waAiRuns ?? []).some((x) => x.client_id === p.p_client);
+      return res(200, p.p_reavaliar ? (db.waAiPendentes ?? 5) : lidas ? 0 : (db.waAiPendentes ?? 5));
+    }
+    if (url.includes("/rest/v1/rpc/wa_ai_run_now")) {
+      const p = parse();
+      if (!["admin", "gestor"].includes(role) && !(db.waAiAmClients ?? []).includes(p.p_client)) return res(403, { code: "42501", message: "Só administrador, gestor ou o Account Manager do cliente podem pedir a análise." });
+      db.waAiRuns ??= [];
+      const last = db.waAiRuns.filter((x) => x.client_id === p.p_client).at(-1);
+      if (last && Date.now() - new Date(last.requested_at).getTime() < 10 * 60_000) return res(400, { code: "22023", message: "A IA já analisou este cliente há pouco. Tente de novo em 10 min." });
+      const id = `run-${db.waAiRuns.length + 1}`;
+      db.waAiLastRunArgs = p;
+      db.waAiRuns.push({ id, client_id: p.p_client, requested_at: new Date().toISOString(), status: "concluida", analisadas: db.waAiPendentes ?? 5, sugestoes: 1, erro: null,
+        finished_at: new Date().toISOString(), periodo_de: p.p_from ?? null, periodo_ate: p.p_to ?? null, reavaliar: !!p.p_reavaliar, pendentes: db.waAiPendentes ?? 5 });
+      return res(200, id);
+    }
+    if (url.includes("/rest/v1/wa_ai_manual_runs")) {
+      const cid = new URL(url).searchParams.get("client_id")?.replace(/^eq\./, "");
+      const list = (db.waAiRuns ?? []).filter((x) => x.client_id === cid).sort((x, y) => y.requested_at.localeCompare(x.requested_at));
+      return res(200, list.length ? list[0] : null);
     }
     if (url.includes("/rest/v1/rpc/wa_suggestion_decide")) {
       const p = parse();

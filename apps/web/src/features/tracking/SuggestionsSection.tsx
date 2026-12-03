@@ -73,7 +73,7 @@ export function WaAiCard() {
       </label>
       {s?.last_run_at && (
         <p className="text-xs text-slate-500" data-testid="wa-ai-last">
-          Última rodada {formatRelative(s.last_run_at)}: {s.last_run_ok ? `${s.last_run_count ?? 0} sugestão(ões) nova(s).` : s.last_run_error ?? "falhou."}
+          Última rodada {formatRelative(s.last_run_at)}: {s.last_run_ok ? `${s.last_run_count ?? 0} sugestão(ões) nova(s).${s.last_run_error ? ` ${s.last_run_error}` : ""}` : s.last_run_error ?? "falhou."}
         </p>
       )}
       <p className="text-xs text-slate-500">A chave fica guardada no cofre do servidor e nunca volta para a tela. O texto das conversas fica 2 dias e é apagado sozinho.</p>
@@ -131,7 +131,7 @@ function Row({ s, client, onDecide, busy, pending }: {
 /**
  * Vendas sugeridas pela IA (Tracking T5.6). A IA lê as conversas do dia e SUGERE; quem decide é a pessoa, depois de conferir
  * a conversa (T5.7: dentro do CRM). A venda é marcada na conversa ("Marcar a venda"), e só essa marcação alimenta a API de Conversões; marcar já confirma a sugestão.
- * Decidida, a sugestão some sozinha em 30 dias.
+ * Marcada a venda, a pessoa sai da lista; descartada, fica 30 dias em "Descartadas" e some sozinha.
  */
 export function SuggestionsSection({ suggestions, clientName }: {
   suggestions: WaSuggestion[];
@@ -141,7 +141,9 @@ export function SuggestionsSection({ suggestions, clientName }: {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const pending = suggestions.filter((s) => s.status === "pendente");
-  const decided = suggestions.filter((s) => s.status !== "pendente");
+  // 03/12/2026 (pedido do Ander): marcou a venda → a pessoa SAI da lista. Só as descartadas ficam em "Já decididas" (dá para voltar atrás).
+  // A sugestão confirmada continua guardada 30 dias no banco, mas não aparece mais aqui.
+  const decided = suggestions.filter((s) => s.status === "descartada");
 
   async function onDecide(id: string, status: "confirmada" | "descartada" | "pendente") {
     setError(null);
@@ -174,8 +176,8 @@ export function SuggestionsSection({ suggestions, clientName }: {
       {decided.length > 0 && (
         <Card className="overflow-hidden">
           <div className="border-b border-slate-100 p-4">
-            <h3 className="font-medium text-slate-900">Já decididas ({decided.length})</h3>
-            <p className="text-sm text-slate-600">Ficam 30 dias depois da decisão e somem sozinhas.</p>
+            <h3 className="font-medium text-slate-900">Descartadas ({decided.length})</h3>
+            <p className="text-sm text-slate-600">Ficam 30 dias depois da decisão e somem sozinhas. Quem teve a venda marcada sai da lista.</p>
           </div>
           <ul className="divide-y divide-slate-100">
             {decided.map((s) => <Row key={s.id} s={s} client={clientName(s.client_id)} pending={false} busy={busyId === s.id} onDecide={(st) => void onDecide(s.id, st)} />)}

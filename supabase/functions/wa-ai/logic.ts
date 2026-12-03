@@ -6,6 +6,7 @@
 
 export interface BatchMessage { d: "recebida" | "enviada"; at: string; b: string }
 export interface BatchConversation {
+  last_at?: string;
   client_id: string;
   connection_id: string;
   wa_hash: string;
@@ -15,7 +16,28 @@ export interface BatchConversation {
 }
 export interface Verdict { sale: boolean; confidence: "alta" | "media"; reason: string }
 
-export const MAX_CONVERSATIONS = 100;
+export const MAX_CONVERSATIONS = 100; // (lote antigo; não usado desde 03/12/2026)
+// 03/12/2026 — marca de leitura: a IA só lê conversa nova ou com mensagem nova.
+export const AUTO_HOURS = 72; // rodada das 3h olha os últimos 3 dias
+export const NIGHT_CAP = 500; // teto de conversas por rodada (noite ou botão); o resto fica para a próxima, com aviso
+export const BATCH_SIZE = 20; // conversas por consulta ao banco
+export const TIME_BUDGET_MS = 90_000; // cada chamada da função para aqui e continua numa nova (limite de tempo do servidor)
+export const MAX_ROUNDS = 40; // trava contra laço sem fim
+
+/** Depois de uma chamada: acabou, bateu o teto (sobrou para depois) ou continua numa nova chamada. */
+export function nextStep(s: { pendentes: number; total: number; round: number; falhou: boolean }): "fim" | "teto" | "continuar" {
+  if (s.falhou || s.pendentes <= 0) return "fim";
+  if (s.total >= NIGHT_CAP || s.round + 1 >= MAX_ROUNDS) return "teto";
+  return "continuar";
+}
+
+/** Aviso quando sobrou conversa por causa do teto. */
+export function capNote(pendentes: number, manual: boolean): string | null {
+  if (pendentes <= 0) return null;
+  return manual
+    ? `Ficaram ${pendentes} conversa(s) sem ler (limite de ${NIGHT_CAP} por análise). Peça de novo para continuar.`
+    : `Ficaram ${pendentes} conversa(s) para a próxima noite (limite de ${NIGHT_CAP} por noite).`;
+}
 const MAX_MESSAGES = 40;
 const MAX_BODY = 600;
 const MAX_TOTAL = 12_000;

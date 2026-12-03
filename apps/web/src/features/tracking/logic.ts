@@ -40,6 +40,8 @@ export interface ContainerInput {
   client_id: string;
   name: string;
   allowed_domains: string[];
+  /** 02/12/2026: endereços exatos que o Ander cadastra ("dominio/caminho" ou só "dominio"). */
+  allowed_paths: string[];
   status: ContainerStatus;
   test_mode: boolean;
   consent_mode: ConsentMode;
@@ -71,19 +73,45 @@ export function parseDomains(text: string): { domains: string[]; invalid: string
   return { domains, invalid };
 }
 
+/**
+ * 02/12/2026 (pedido do Ander): o endereço cadastrado é o que vale, com o caminho.
+ * "https://tabelo.com.br/c/prataeperola/?x=1" → endereço "tabelo.com.br/c/prataeperola" (sem https, sem / no fim, sem ?parâmetros).
+ * Só o domínio ("loja.com.br") = o site inteiro.
+ */
+export function parseSites(text: string): { domains: string[]; paths: string[]; invalid: string[] } {
+  const domains: string[] = [];
+  const paths: string[] = [];
+  const invalid: string[] = [];
+  for (const raw of text.split(/[\n,;\s]+/)) {
+    const t = raw.trim();
+    if (!t) continue;
+    const host = normalizeDomain(t);
+    if (!host) { invalid.push(t); continue; }
+    let path = "";
+    try {
+      path = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`).pathname.toLowerCase().replace(/\/+$/, "");
+    } catch { /* sem caminho */ }
+    const entry = `${host}${path}`.slice(0, 300);
+    if (!domains.includes(host)) domains.push(host);
+    if (!paths.includes(entry)) paths.push(entry);
+  }
+  return { domains, paths, invalid };
+}
+
 export function parseContainerForm(v: ContainerFormValues): { data: ContainerInput } | { error: string } {
   if (!v.client_id) return { error: "Escolha o cliente." };
   const name = v.name.trim();
   if (name.length < 2 || name.length > 80) return { error: "Informe o nome do site (2 a 80 caracteres)." };
-  const { domains, invalid } = parseDomains(v.domains);
-  if (invalid.length) return { error: `Domínio inválido: ${invalid.join(", ")}. Use só o endereço, ex.: loja.com.br` };
-  if (domains.length === 0) return { error: "Informe pelo menos um domínio autorizado (ex.: loja.com.br)." };
-  if (domains.length > 20) return { error: "No máximo 20 domínios por container." };
+  const { domains, paths, invalid } = parseSites(v.domains);
+  if (invalid.length) return { error: `Endereço inválido: ${invalid.join(", ")}. Cole o link do site, ex.: loja.com.br ou tabelo.com.br/c/sualoja` };
+  if (paths.length === 0) return { error: "Informe pelo menos um endereço do site (ex.: loja.com.br ou tabelo.com.br/c/sualoja)." };
+  if (paths.length > 20) return { error: "No máximo 20 endereços por site." };
   return {
     data: {
       client_id: v.client_id,
       name,
       allowed_domains: domains,
+      allowed_paths: paths,
       status: v.status,
       test_mode: v.test_mode,
       consent_mode: v.consent_mode,

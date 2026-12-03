@@ -10,6 +10,8 @@ export interface TrackingContainer {
   name: string;
   public_key: string;
   allowed_domains: string[];
+  /** 02/12/2026: endereços exatos ("dominio/caminho" ou só "dominio"); vazio = o domínio inteiro. */
+  allowed_paths?: string[];
   status: ContainerStatus;
   test_mode: boolean;
   consent_mode: ConsentMode;
@@ -71,7 +73,7 @@ export function useTrackingContainers() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("tracking_containers")
-        .select("id, client_id, name, public_key, allowed_domains, status, test_mode, consent_mode, consent_version, retention_days, created_at, rules_version, kind, excluded_at, clients(name)")
+        .select("id, client_id, name, public_key, allowed_domains, allowed_paths, status, test_mode, consent_mode, consent_version, retention_days, created_at, rules_version, kind, excluded_at, clients(name)")
         .order("created_at", { ascending: true });
       if (error) throw new FriendlyError(friendlyDbError(error, "Não conseguimos carregar os containers de tracking."));
       return data as unknown as TrackingContainer[];
@@ -1220,6 +1222,84 @@ export function useWaClientCard(clientId: string | undefined) {
       const { data, error } = await supabase.rpc("wa_instance_minha_conexao", { p_client: clientId });
       if (error) throw new FriendlyError(friendlyDbError(error, "Não conseguimos carregar o WhatsApp do cliente."));
       return data as WaClientCard;
+    },
+  });
+}
+
+// ---------------------------------------------------------------- 02/12/2026: análise da IA na hora (um cliente)
+export interface WaAiManualRun {
+  id: string;
+  client_id: string;
+  requested_at: string;
+  status: "rodando" | "concluida" | "falhou";
+  analisadas: number | null;
+  sugestoes: number | null;
+  erro: string | null;
+  finished_at: string | null;
+  periodo_de?: string | null;
+  periodo_ate?: string | null;
+  reavaliar?: boolean;
+  pendentes?: number | null;
+}
+
+/** Última análise manual do cliente; atualiza sozinha enquanto está rodando. */
+export function useWaAiLastRun(clientId: string | null) {
+  return useQuery({
+    queryKey: [...KEY, "wa-ai-manual", clientId],
+    enabled: !!clientId,
+    refetchInterval: (q) => {
+      const r = q.state.data as WaAiManualRun | null | undefined;
+      return r?.status === "rodando" && Date.now() - new Date(r.requested_at).getTime() < 30 * 60_000 ? 3000 : false;
+    },
+    queryFn: async () => {
+      const { data, error } = await supabase.from("wa_ai_manual_runs")
+        .select("id, client_id, requested_at, status, analisadas, sugestoes, erro, finished_at, periodo_de, periodo_ate, reavaliar, pendentes")
+        .eq("client_id", clientId!).order("requested_at", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw new FriendlyError(friendlyDbError(error, "Não conseguimos ler a última análise."));
+      return (data ?? null) as WaAiManualRun | null;
+    },
+  });
+}
+
+/** Clientes em que a pessoa pode pedir a análise na hora (o banco confere papel, AM e WhatsApp com a IA ligada). */
+export function useWaAiRunClients(enabled = true) {
+  return useQuery({
+    queryKey: [...KEY, "wa-ai-run-clients"],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("wa_ai_run_clients");
+      if (error) throw new FriendlyError(friendlyDbError(error, "Não conseguimos carregar os clientes."));
+      return (data ?? []) as { client_id: string; client_name: string }[];
+    },
+  });
+}
+
+export interface WaAiRunInput { clientId: string; from: string; to: string; reavaliar: boolean }
+
+/** 03/12/2026: quantas conversas a IA leria no período (não lidas, ou todas com "reavaliar") — antes de gastar. */
+export function useWaAiCount(i: WaAiRunInput | null) {
+  return useQuery({
+    queryKey: [...KEY, "wa-ai-count", i?.clientId, i?.from, i?.to, i?.reavaliar],
+    enabled: !!i?.clientId && !!i.from && !!i.to,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("wa_ai_count", { p_client: i!.clientId, p_from: i!.from, p_to: i!.to, p_reavaliar: i!.reavaliar });
+      if (error) throw new FriendlyError(error.code === "22023" || error.code === "42501" ? error.message : friendlyDbError(error, "Não conseguimos contar as conversas."));
+      return (data ?? 0) as number;
+    },
+  });
+}
+
+export function useWaAiRunNow() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (i: WaAiRunInput) => {
+      const { data, error } = await supabase.rpc("wa_ai_run_now", { p_client: i.clientId, p_from: i.from, p_to: i.to, p_reavaliar: i.reavaliar });
+      if (error) throw new FriendlyError(error.code === "22023" || error.code === "42501" ? error.message : friendlyDbError(error, "Não conseguimos pedir a análise."));
+      return data as string;
+    },
+    onSettled: (_d, _e, i) => {
+      void queryClient.invalidateQueries({ queryKey: [...KEY, "wa-ai-manual", i.clientId] });
+      void queryClient.invalidateQueries({ queryKey: [...KEY, "wa-ai-count", i.clientId] });
     },
   });
 }

@@ -62,18 +62,19 @@ function seedClients(db) {
   const dialog = page.getByRole("dialog", { name: "Novo container de tracking" });
   await dialog.getByLabel("Cliente *").selectOption(EXC);
   await dialog.getByLabel("Nome do site *").fill("Loja Excalibur");
-  await dialog.getByLabel("Domínios autorizados *").fill("https://www.Excalibur.com.br/loja\nlocalhost");
+  await dialog.getByLabel("Endereço do site *").fill("https://www.Excalibur.com.br/loja\nlocalhost");
   await dialog.getByRole("button", { name: "Criar container" }).click();
-  await dialog.getByText("Domínio inválido: localhost").waitFor();
+  await dialog.getByText("Endereço inválido: localhost", { exact: false }).waitFor();
   check(db.trackingContainers.length === 0, "domínio inválido: explica e não grava");
 
-  await dialog.getByLabel("Domínios autorizados *").fill("https://www.Excalibur.com.br/loja\nexcalibur.com.br");
+  await dialog.getByLabel("Endereço do site *").fill("https://www.Excalibur.com.br/loja\nexcalibur.com.br");
   check(await dialog.getByLabel("Modo teste").isChecked(), "container novo nasce em modo teste");
   await dialog.getByRole("button", { name: "Criar container" }).click();
   const install = page.getByRole("dialog", { name: "Instalar no site — Loja Excalibur" });
   await install.waitFor();
   const saved = db.trackingContainers[0];
   check(JSON.stringify(saved.allowed_domains) === JSON.stringify(["www.excalibur.com.br", "excalibur.com.br"]), "domínios gravados limpos (sem https e caminho)");
+  check(JSON.stringify(saved.allowed_paths) === JSON.stringify(["www.excalibur.com.br/loja", "excalibur.com.br"]), "02/12: o endereço exato fica guardado com o caminho (/loja)");
   check(saved.client_id === EXC && saved.test_mode === true && saved.consent_mode === "nao_exigir" && !("public_key" in db.rpcCalls.find((c) => c.fn === "tracking_containers.insert")), "a chave pública é gerada pelo banco, não pela tela");
   const blocks = await install.getByTestId("copy-block").allInnerTexts();
   // A URL leva ?v= para o cache não segurar uma versão velha do script.
