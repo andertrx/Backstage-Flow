@@ -71,3 +71,54 @@ export function textoContato(r: ContatoResumo, desde: string | null): string {
   const quando = r.dias === 0 ? "hoje" : r.dias === 1 ? "ontem" : `há ${r.dias} dias`;
   return `${quando} · ${LADO_ROTULO[r.lado]}`;
 }
+
+/* ---------------- Etapa 57: régua de dias (gráfico da aba Relacionamento) ---------------- */
+
+/** A régua vai de hoje (0) até 14 dias; passou disso, o marcador fica na ponta com "14+". */
+export const REGUA_MAX_DIAS = 14;
+const CELULAS = REGUA_MAX_DIAS + 1;
+
+/** Posição do marcador na régua, em % da largura: cada dia ocupa uma célula igual e o marcador fica no meio dela. */
+export function posicaoNaRegua(dias: number | null): { pct: number; alemDaPonta: boolean } | null {
+  if (dias == null) return null;
+  const d = Math.max(0, Math.round(dias));
+  return { pct: ((Math.min(d, REGUA_MAX_DIAS) + 0.5) / CELULAS) * 100, alemDaPonta: d > REGUA_MAX_DIAS };
+}
+
+/** Faixas de fundo da régua (mesmos limites da escala de cores): verde 0–2, amarelo 3–4, vermelho 5 ou mais. */
+export const REGUA_FAIXAS: readonly { cor: Exclude<ContatoCor, "sem_dado">; de: number; ate: number; rotulo: string }[] = [
+  { cor: "verde", de: 0, ate: 2, rotulo: "Em dia" },
+  { cor: "amarelo", de: 3, ate: 4, rotulo: "Atenção" },
+  { cor: "vermelho", de: 5, ate: REGUA_MAX_DIAS, rotulo: "Sem contato" },
+];
+/** Largura e início de cada faixa, em %. */
+export function faixaNaRegua(f: (typeof REGUA_FAIXAS)[number]): { left: number; width: number } {
+  return { left: (f.de / CELULAS) * 100, width: ((f.ate - f.de + 1) / CELULAS) * 100 };
+}
+
+/** Marcas do eixo (dias) e onde ficam, em %. */
+export const REGUA_MARCAS: readonly { dias: number; rotulo: string; pct: number }[] = [0, 2, 4, 6, 8, 10, 12, 14].map((d) => ({
+  dias: d, rotulo: d === 0 ? "hoje" : d === REGUA_MAX_DIAS ? `${d}+` : String(d), pct: ((d + 0.5) / CELULAS) * 100,
+}));
+
+export type ContatoFiltro = ContatoCor | "todos";
+
+export function contagemPorCor(linhas: readonly { resumo: { cor: ContatoCor } }[]): Record<ContatoCor, number> {
+  const c: Record<ContatoCor, number> = { vermelho: 0, amarelo: 0, verde: 0, sem_dado: 0 };
+  for (const l of linhas) c[l.resumo.cor]++;
+  return c;
+}
+
+/** Filtro por cor e por nome (sem acento e sem diferenciar maiúsculas). */
+export function filtrarContatos<T extends { cliente_nome: string; grupo_nome: string | null; resumo: { cor: ContatoCor } }>(linhas: readonly T[], cor: ContatoFiltro, busca: string): T[] {
+  const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  const q = norm(busca);
+  return linhas.filter((l) => (cor === "todos" || l.resumo.cor === cor) && (!q || norm(l.cliente_nome).includes(q) || norm(l.grupo_nome ?? "").includes(q)));
+}
+
+/** "03/12 às 11:50" no horário de Brasília. */
+export function dataHoraBr(iso: string): string {
+  const f = new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(iso));
+  const g = (t: string) => f.find((p) => p.type === t)?.value ?? "";
+  return `${g("day")}/${g("month")} às ${g("hour")}:${g("minute")}`;
+}

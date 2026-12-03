@@ -8,6 +8,7 @@ import {
   ChartPie,
   ContactRound,
   Handshake,
+  HeartHandshake,
   FileBarChart,
   FilePlus2,
   Gauge,
@@ -71,6 +72,8 @@ export const NAV_ITEMS: NavItem[] = [
   // 21/11/2026 (aprovado pelo Ander): Operações na ordem do dia a dia; "Painel" virou "Painel operacional" (não confundir com o Dashboard de anúncios);
   // Contatos ganhou item próprio (antes só se achava dentro do Tracking). O Vendedor continua sem menu (entra direto nos Contatos).
   { label: "Painel operacional", path: "/painel", icon: Gauge, group: "Operações", opsPermission: "ops.dashboard.view" },
+  // 03/12/2026 (pedido do Ander): aba própria para ver há quanto tempo falamos com cada cliente (Etapa 57).
+  { label: "Relacionamento", path: "/relacionamento", icon: HeartHandshake, group: "Operações", opsPermission: "ops.access" },
   { label: "Central de Operações", path: "/operacoes", icon: KanbanSquare, group: "Operações", ops: true },
   { label: "Reuniões", path: "/reunioes", icon: CalendarDays, group: "Operações", opsPermission: "ops.access" },
   { label: "Onboarding", path: "/onboarding", icon: UserRoundCheck, group: "Operações", opsPermission: "ops.access" },

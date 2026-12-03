@@ -44,6 +44,7 @@ const MonitoringPage = lazy(() => import("@/features/monitoring/MonitoringPage.t
 const ResultsPage = lazy(() => import("@/features/results/ResultsPage.tsx").then((m) => ({ default: m.ResultsPage })));
 const CampaignBuilderPage = lazy(() => import("@/features/campaign-builder/CampaignBuilderPage.tsx").then((m) => ({ default: m.CampaignBuilderPage })));
 const DraftEditorPage = lazy(() => import("@/features/campaign-builder/DraftEditorPage.tsx").then((m) => ({ default: m.DraftEditorPage })));
+const RelacionamentoPage = lazy(() => import("@/features/client-contact/RelacionamentoPage.tsx").then((m) => ({ default: m.RelacionamentoPage })));
 const ActiveCreativesPage = lazy(() => import("@/features/active-creatives/ActiveCreativesPage.tsx").then((m) => ({ default: m.ActiveCreativesPage })));
 const EsteiraPage = lazy(() => import("@/features/campaign-builder/EsteiraPage.tsx").then((m) => ({ default: m.EsteiraPage })));
 const AlertsPage = lazy(() => import("@/features/alerts/AlertsPage.tsx").then((m) => ({ default: m.AlertsPage })));
@@ -300,6 +301,15 @@ export const router = createBrowserRouter([
         element: (
           <OpsStandalone title="Onboarding" description="Clientes liberados pelo Comercial, etapas, Account Manager e filas dos setores. Separado da Central de Operações.">
             <OpsClientsRoute />
+          </OpsStandalone>
+        ),
+      },
+      {
+        // Etapa 57: há quanto tempo falamos com cada cliente (grupos de WhatsApp). O banco decide quais clientes cada pessoa vê.
+        path: "relacionamento",
+        element: (
+          <OpsStandalone title="Relacionamento" description="Há quanto tempo falamos com cada cliente, pelos grupos de WhatsApp.">
+            <RelacionamentoPage />
           </OpsStandalone>
         ),
       },

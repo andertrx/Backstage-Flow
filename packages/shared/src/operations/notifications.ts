@@ -6,7 +6,7 @@
 export const OPS_NOTIFICATION_KINDS = [
   "tarefa.atribuida", "tarefa.mencao", "tarefa.comentario", "tarefa.concluida", "tarefa.prazo", "tarefa.atrasada",
   "reuniao.convite", "reuniao.hoje", "reuniao.item", "cliente.am", "lead.responsavel", "envio.aprovar", "cliente.reuniao",
-  "whatsapp.sugestao",
+  "whatsapp.sugestao", "cliente.contato_vermelho",
 ] as const;
 export type OpsNotificationKind = (typeof OPS_NOTIFICATION_KINDS)[number];
 export const OPS_NOTIFICATION_LABELS: Record<OpsNotificationKind, string> = {
@@ -24,6 +24,7 @@ export const OPS_NOTIFICATION_LABELS: Record<OpsNotificationKind, string> = {
   "envio.aprovar": "Aprovar o envio semanal",
   "cliente.reuniao": "Reunião de onboarding de um cliente",
   "whatsapp.sugestao": "A IA achou uma possível venda no WhatsApp de um cliente",
+  "cliente.contato_vermelho": "Cliente há 5 dias ou mais sem contato no grupo",
 };
 
 export const OPS_RECURRENCE_FREQUENCIES = ["diaria", "dias_uteis", "semanal", "mensal"] as const;

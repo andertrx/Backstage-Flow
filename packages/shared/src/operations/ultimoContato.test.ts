@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { corDoContato, diasDesde, ordenarContatos, resumoContato, textoContato } from "./ultimoContato.ts";
+import { contagemPorCor, corDoContato, dataHoraBr, diasDesde, faixaNaRegua, filtrarContatos, ordenarContatos, posicaoNaRegua, REGUA_FAIXAS, REGUA_MARCAS, resumoContato, textoContato } from "./ultimoContato.ts";
 
 // 03/12/2026 13:00 em Brasília
 const NOW = Date.parse("2026-12-03T16:00:00Z");
@@ -43,5 +43,38 @@ describe("último contato (Etapa 56)", () => {
     expect(resumoContato(linha("b", { m: "2026-11-29T12:00:00Z", c: "2026-12-02T12:00:00Z" }), NOW).lado).toBe("cliente");
     expect(resumoContato(linha("c", { m: "2026-12-02T12:00:00Z", c: "2026-12-02T12:00:00Z" }), NOW).lado).toBe("cliente");
     expect(resumoContato(linha("d", { m: "2026-12-02T12:00:00Z", c: "2026-11-20T12:00:00Z" }), NOW).lado).toBe("manual");
+  });
+
+  it("régua de dias: cada dia é uma célula, as faixas seguem as cores e além de 14 dias fica na ponta", () => {
+    expect(posicaoNaRegua(null)).toBeNull();
+    expect(posicaoNaRegua(0)).toEqual({ pct: (0.5 / 15) * 100, alemDaPonta: false });
+    expect(posicaoNaRegua(14)?.alemDaPonta).toBe(false);
+    expect(posicaoNaRegua(30)).toEqual({ pct: (14.5 / 15) * 100, alemDaPonta: true });
+    // o marcador de cada cor cai dentro da faixa da mesma cor
+    for (const f of REGUA_FAIXAS) {
+      const { left, width } = faixaNaRegua(f);
+      for (const d of [f.de, f.ate]) {
+        const p = posicaoNaRegua(d)!.pct;
+        expect(p).toBeGreaterThan(left);
+        expect(p).toBeLessThan(left + width);
+        expect(corDoContato(d)).toBe(f.cor);
+      }
+    }
+    const larguras = REGUA_FAIXAS.map((f) => faixaNaRegua(f).width).reduce((a, b) => a + b, 0);
+    expect(Math.round(larguras)).toBe(100);
+    expect(REGUA_MARCAS.map((m) => m.rotulo)).toEqual(["hoje", "2", "4", "6", "8", "10", "12", "14+"]);
+  });
+
+  it("contagem por cor e filtro por cor e nome (sem acento)", () => {
+    const l = ordenarContatos([linha("Verde", { v: "2026-12-03T12:00:00Z" }), linha("Amarelo", { c: "2026-11-30T12:00:00Z" }), linha("Ação Vermelha", { c: "2026-11-20T12:00:00Z" }), linha("Vazio")], NOW);
+    expect(contagemPorCor(l)).toEqual({ vermelho: 1, amarelo: 1, verde: 1, sem_dado: 1 });
+    expect(filtrarContatos(l, "vermelho", "").map((x) => x.cliente_id)).toEqual(["Ação Vermelha"]);
+    expect(filtrarContatos(l, "todos", "acao").map((x) => x.cliente_id)).toEqual(["Ação Vermelha"]);
+    expect(filtrarContatos(l, "verde", "amarelo")).toEqual([]);
+    expect(filtrarContatos(l, "todos", "").length).toBe(4);
+  });
+
+  it("data e hora no horário de Brasília", () => {
+    expect(dataHoraBr("2026-12-02T14:50:05Z")).toBe("02/12 às 11:50");
   });
 });
