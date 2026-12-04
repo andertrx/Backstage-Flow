@@ -33,6 +33,9 @@ begin
   reset role;
   v_ok := v_ok + 1;
 
+  -- (o aviso nunca notifica a própria pessoa logada; o agendador real roda sem ninguém logado)
+  perform set_config('request.jwt.claims', '', true);
+
   -- 4. Aviso de cliente vermelho considera o aviso do CRM: só ele, há 7 dias → avisa; hoje → não avisa
   update public.wa_grupo_contato set ultima_voce_em = null, ultima_time_em = null, ultima_cliente_em = null, ultima_manual_em = null,
          ultima_crm_em = now() - interval '7 days' where cliente_id = v_cli;

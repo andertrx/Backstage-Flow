@@ -15,5 +15,8 @@ Igual às outras: só a **data** do aviso do CRM, nunca o texto.
 Migração `20261204170000_aviso_do_crm_conta_como_contato.sql`: coluna `ultima_crm_em` em `wa_grupo_contato` (guardada enquanto existir o vínculo do grupo), atualização das funções `wa_grupo_contato_registrar`, `grupo_contato_lista` e `contato_vermelho_avisar`. Nenhuma tabela nova.
 
 ## Testes
-- Unitários e de navegador (último contato, Relacionamento, Dashboard): passam.
-- Teste SQL `supabase/tests/t60_aviso_do_crm_conta.sql`: escrito; **rodar depois que a migração for aplicada** (o Supabase ainda não recebeu a aprovação).
+- Banco (migração aplicada em 04/12/2026): `supabase/tests/t60_aviso_do_crm_conta.sql` — **4 verificações OK**, desfeito no final (mensagem junto com envio do CRM vira "crm"; mensagem nossa fora disso continua "voce"; a lista traz a data; cliente só com aviso do CRM antigo avisa vermelho e, com aviso recente, fica em dia).
+- Na primeira rodada o teste falhou por causa do próprio teste: o aviso nunca notifica a pessoa logada, e o teste deixava o administrador "logado". Corrigido (o agendador real roda sem ninguém logado). A função não mudou.
+- Dados reais depois da migração: 25 grupos de clientes ficaram com a data do último aviso do CRM (de 30/11 a 01/12/2026); em 8 deles o aviso do CRM é a informação mais nova.
+- Unitários (shared 372, web 223), tipos, lint, segredos e testes de navegador (último contato, Relacionamento, Dashboard): passam. Alertas de segurança do Supabase: nenhum novo desta etapa.
+- Não testado: um aviso do CRM real chegando pelo WhatsApp já sendo marcado como "aviso do CRM" (só quando o próximo envio sair).
