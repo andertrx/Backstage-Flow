@@ -20,7 +20,7 @@ import { BarraSaude, COR, ContatoIcone, ORDEM_CORES } from "./contatoVisual.tsx"
  *  1) "Saúde da carteira": quantos clientes em cada cor (a legenda também filtra).
  *  2) Régua de dias: cada cliente é uma linha; o marcador mostra a distância em dias, sobre faixas verde / amarela / vermelha.
  *  3) A mesma informação em tabela (acessível e para conferir as datas).
- * A cor nunca vem sozinha: tem ícone, rótulo e texto ("há 7 dias · cliente"). Relatórios automáticos não contam.
+ * A cor nunca vem sozinha: tem ícone, rótulo e texto ("há 7 dias · cliente"). Os avisos que o próprio CRM manda no grupo contam e aparecem como “aviso do CRM”.
  */
 type Vista = "grafico" | "tabela";
 
@@ -106,7 +106,7 @@ export function RelacionamentoPage() {
             <p className="flex items-start gap-2 text-xs text-slate-500">
               <Bell className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               <span>
-                Você recebe um aviso (sino) quando um cliente passa de 5 dias sem contato, conferido às 8h e às 16h. Relatórios automáticos não contam.
+                Você recebe um aviso (sino) quando um cliente passa de 5 dias sem contato, conferido às 8h e às 16h. Os avisos que o próprio CRM manda no grupo contam e aparecem como “aviso do CRM”.
                 “Informado à mão” é a data que passamos no começo; mensagens reais mais novas passam por cima sozinhas.
               </span>
             </p>

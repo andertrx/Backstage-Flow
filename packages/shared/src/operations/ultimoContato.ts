@@ -3,8 +3,11 @@
  * Escala do Ander: até 2 dias verde · 3 ou 4 dias amarelo · 5 dias ou mais vermelho. Sem mensagem ainda: cinza.
  * Os dias contam pelo calendário de Brasília (ontem = 1 dia, mesmo que tenha sido há 10 horas).
  */
-/** "manual" = data informada à mão pelo Ander (ponto de partida; mensagens reais mais novas passam por cima). */
-export type ContatoLado = "voce" | "time" | "cliente" | "manual";
+/**
+ * "manual" = data informada à mão pelo Ander (ponto de partida; mensagens reais mais novas passam por cima).
+ * "crm" = aviso/relatório que o próprio CRM Backstage Flow mandou no grupo (Etapa 60: conta como contato, mas fica identificado).
+ */
+export type ContatoLado = "voce" | "time" | "cliente" | "crm" | "manual";
 export type ContatoCor = "verde" | "amarelo" | "vermelho" | "sem_dado";
 
 export interface ContatoLinha {
@@ -15,6 +18,8 @@ export interface ContatoLinha {
   ultima_time_em: string | null;
   ultima_cliente_em: string | null;
   ultima_manual_em?: string | null;
+  /** Etapa 60: data do último aviso/relatório enviado pelo CRM no grupo. */
+  ultima_crm_em?: string | null;
   /** Etapa 58: nome cadastrado de quem da agência mandou a última mensagem (principal / time). Sem nome = não identificado. */
   ultima_voce_nome?: string | null;
   ultima_time_nome?: string | null;
@@ -48,9 +53,9 @@ export function corDoContato(dias: number | null): ContatoCor {
 }
 
 /** A mensagem mais recente de qualquer lado (você, time ou cliente) decide a cor; o lado diz quem mandou. */
-export function resumoContato(l: Pick<ContatoLinha, "ultima_voce_em" | "ultima_time_em" | "ultima_cliente_em" | "ultima_manual_em" | "ultima_voce_nome" | "ultima_time_nome">, now = Date.now()): ContatoResumo {
-  // Em empate, vale a mensagem real (a data informada à mão vem por último).
-  const lados: [ContatoLado, string | null][] = [["voce", l.ultima_voce_em], ["time", l.ultima_time_em], ["cliente", l.ultima_cliente_em], ["manual", l.ultima_manual_em ?? null]];
+export function resumoContato(l: Pick<ContatoLinha, "ultima_voce_em" | "ultima_time_em" | "ultima_cliente_em" | "ultima_manual_em" | "ultima_crm_em" | "ultima_voce_nome" | "ultima_time_nome">, now = Date.now()): ContatoResumo {
+  // Em empate, vale a mensagem real; depois o aviso do CRM; a data informada à mão vem por último.
+  const lados: [ContatoLado, string | null][] = [["voce", l.ultima_voce_em], ["time", l.ultima_time_em], ["cliente", l.ultima_cliente_em], ["crm", l.ultima_crm_em ?? null], ["manual", l.ultima_manual_em ?? null]];
   let best: [ContatoLado, string] | null = null;
   for (const [lado, at] of lados) if (at && (!best || Date.parse(at) > Date.parse(best[1]))) best = [lado, at];
   if (!best) return { ultima: null, lado: null, dias: null, cor: "sem_dado" };
@@ -67,7 +72,7 @@ export function ordenarContatos<T extends ContatoLinha>(linhas: readonly T[], no
     ORDEM[a.resumo.cor] - ORDEM[b.resumo.cor] || (b.resumo.dias ?? -1) - (a.resumo.dias ?? -1) || a.cliente_nome.localeCompare(b.cliente_nome, "pt-BR"));
 }
 
-export const LADO_ROTULO: Record<ContatoLado, string> = { voce: "você", time: "time da agência", cliente: "cliente", manual: "informado à mão" };
+export const LADO_ROTULO: Record<ContatoLado, string> = { voce: "você", time: "time da agência", cliente: "cliente", crm: "aviso do CRM", manual: "informado à mão" };
 
 /** Quem mandou, em palavras: o nome cadastrado quando houver ("Ander", "Ana (time)"); senão "você" / "time da agência" / "cliente". */
 export function quemContato(r: Pick<ContatoResumo, "lado" | "quem">): string {

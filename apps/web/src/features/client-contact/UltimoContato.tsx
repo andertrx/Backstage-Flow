@@ -47,7 +47,7 @@ export function UltimoContatoCard({ clientId = null }: { clientId?: string | nul
       </ul>
       <p className="text-xs text-slate-500">
         {linhas.length > LIMITE ? `Os ${LIMITE} há mais tempo sem contato, de ${linhas.length} clientes. ` : ""}
-        Pelas mensagens nos grupos de WhatsApp dos clientes (sem ler o texto). Relatórios automáticos não contam.
+        Pelas mensagens nos grupos de WhatsApp dos clientes (sem ler o texto). Os avisos que o próprio CRM manda no grupo contam e aparecem como “aviso do CRM”.
       </p>
     </Card>
   );

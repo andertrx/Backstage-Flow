@@ -11,14 +11,14 @@ const DESDE = new Date(Date.now() - 2 * 3600_000).toISOString();
 const client = (id, name) => ({ id, name, company: null, cnpj: null, owner_name: null, phone: null, email: null, notes: null, status: "ativo",
   timezone: "America/Sao_Paulo", is_demo: false, created_at: "2026-01-01T00:00:00Z", updated_at: "", created_by: null });
 const C = (n) => `e0000000-0000-4000-8000-00000000570${n}`;
-const linha = (n, nome, o = {}) => ({ cliente_id: C(n), cliente_nome: nome, grupo_nome: `Grupo ${nome}`, ultima_voce_em: o.v ?? null, ultima_time_em: o.t ?? null, ultima_cliente_em: o.c ?? null, ultima_manual_em: o.m ?? null, desde: DESDE });
+const linha = (n, nome, o = {}) => ({ cliente_id: C(n), cliente_nome: nome, grupo_nome: `Grupo ${nome}`, ultima_voce_em: o.v ?? null, ultima_time_em: o.t ?? null, ultima_cliente_em: o.c ?? null, ultima_manual_em: o.m ?? null, ultima_crm_em: o.k ?? null, desde: DESDE });
 function seed(db) {
   const nomes = ["Alfa Moda", "Beta Jeans", "Gama Kids", "Delta Motos", "Épsilon Casa", "Zeta Praia", "Eta Atacado", "Teta Sem Dado"];
   nomes.forEach((n, i) => db.clients.push(client(C(i + 1), n)));
   db.grupoContato = [
     linha(1, nomes[0], { v: ago(0.1) }),
     linha(2, nomes[1], { c: ago(1) }),
-    linha(3, nomes[2], { t: ago(2) }),
+    linha(3, nomes[2], { k: ago(2) }),
     linha(4, nomes[3], { c: ago(3), v: ago(9) }),
     linha(5, nomes[4], { m: ago(4) }),
     linha(6, nomes[5], { c: ago(6) }),
@@ -85,7 +85,7 @@ function seed(db) {
   await t.first().waitFor();
   check(await t.count() === 8, "tabela com os 8 clientes");
   const txt = await page.getByTestId("rel-tabela").innerText();
-  check(/\d\d\/\d\d às \d\d:\d\d/.test(txt) && txt.includes("informado à mão") && txt.includes("Sem contato") && txt.includes("Em dia"), "tabela mostra data e hora, quem e a situação");
+  check(/\d\d\/\d\d às \d\d:\d\d/.test(txt) && txt.includes("informado à mão") && txt.includes("aviso do CRM") && txt.includes("Sem contato") && txt.includes("Em dia"), "tabela mostra data e hora, quem (inclui \"aviso do CRM\") e a situação");
   await page.getByTestId("rel-vista-grafico").click();
   await page.getByTestId("rel-regua").waitFor();
 

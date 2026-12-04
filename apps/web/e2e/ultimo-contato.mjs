@@ -40,7 +40,7 @@ function seed(db) {
   check(txt.includes("há 3 dias · cliente"), "amarelo: a mensagem mais recente (do cliente) decide");
   check(txt.includes("hoje · Ana (time)"), "mensagem do time deixa verde e aparece com o nome de quem mandou");
   check(txt.includes("ontem · Ander"), "mensagem do número principal aparece com o nome cadastrado");
-  check(txt.includes("Relatórios automáticos não contam"), "o quadro avisa que relatórios automáticos não contam");
+  check(txt.includes("contam e aparecem como “aviso do CRM”"), "o quadro avisa que os avisos do CRM contam e aparecem identificados");
   const resumo = (await card.getByTestId("ultimo-contato-resumo").innerText()).replace(/\s+/g, " ");
   check(resumo.includes("1 5 dias ou mais") && resumo.includes("2 3 a 4 dias") && resumo.includes("2 até 2 dias") && resumo.includes("0 sem mensagem"), `resumo por cor (${resumo.replace(/\n/g, " ")})`);
   await page.screenshot({ path: "../../docs/etapa-56-ultimo-contato/56-dashboard.png", fullPage: false });

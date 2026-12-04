@@ -3,8 +3,8 @@ import { contagemPorCor, corDoContato, dataHoraBr, diasDesde, faixaNaRegua, filt
 
 // 03/12/2026 13:00 em Brasília
 const NOW = Date.parse("2026-12-03T16:00:00Z");
-const linha = (id: string, o: Partial<{ v: string; t: string; c: string; m: string }> = {}) => ({
-  cliente_id: id, cliente_nome: id, grupo_nome: null, ultima_voce_em: o.v ?? null, ultima_time_em: o.t ?? null, ultima_cliente_em: o.c ?? null, ultima_manual_em: o.m ?? null, desde: "2026-12-03T16:07:00Z",
+const linha = (id: string, o: Partial<{ v: string; t: string; c: string; m: string; k: string }> = {}) => ({
+  cliente_id: id, cliente_nome: id, grupo_nome: null, ultima_voce_em: o.v ?? null, ultima_time_em: o.t ?? null, ultima_cliente_em: o.c ?? null, ultima_manual_em: o.m ?? null, ultima_crm_em: o.k ?? null, desde: "2026-12-03T16:07:00Z",
 });
 
 describe("último contato (Etapa 56)", () => {
@@ -89,5 +89,16 @@ describe("último contato (Etapa 56)", () => {
     expect(quemContato(resumoContato({ ...base, ultima_time_em: ontem }, NOW))).toBe("time da agência");
     expect(quemContato(resumoContato({ ...base, ultima_voce_em: ontem }, NOW))).toBe("você");
     expect(quemContato(resumoContato({ ...base, ultima_cliente_em: ontem, ultima_time_nome: "Ana" }, NOW))).toBe("cliente");
+  });
+
+  it("o aviso do CRM conta como contato, mas aparece identificado (Etapa 60)", () => {
+    const r = resumoContato(linha("a", { k: "2026-12-02T12:00:00Z", c: "2026-11-25T12:00:00Z" }), NOW);
+    expect(r).toMatchObject({ lado: "crm", dias: 1, cor: "verde" });
+    expect(quemContato(r)).toBe("aviso do CRM");
+    expect(textoContato(r, null)).toBe("ontem · aviso do CRM");
+    // mensagem real mais nova passa por cima; em empate vale a real; o aviso vale mais que a data informada à mão
+    expect(resumoContato(linha("b", { k: "2026-12-01T12:00:00Z", c: "2026-12-02T12:00:00Z" }), NOW).lado).toBe("cliente");
+    expect(resumoContato(linha("c", { k: "2026-12-02T12:00:00Z", c: "2026-12-02T12:00:00Z" }), NOW).lado).toBe("cliente");
+    expect(resumoContato(linha("d", { k: "2026-12-02T12:00:00Z", m: "2026-12-02T12:00:00Z" }), NOW).lado).toBe("crm");
   });
 });
