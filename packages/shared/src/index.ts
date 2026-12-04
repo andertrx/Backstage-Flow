@@ -9,6 +9,7 @@ export * from "./metrics/formulas.ts";
 export * from "./metrics/periods.ts";
 export * from "./metrics/kpis.ts";
 export * from "./balance/balance.ts";
+export * from "./balance/aviso.ts";
 export * from "./accounts/health.ts";
 export * from "./campaigns/labels.ts";
 export * from "./metrics/series.ts";

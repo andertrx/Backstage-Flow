@@ -2211,6 +2211,27 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       return res(200, [db.waAiSettings]);
     }
     // 02/12/2026: análise da IA na hora (mesmas regras de private.wa_ai_run_now_impl). O simulador termina na hora.
+    // Etapa 59: aviso "Saldos acabando" (configuração única da agência + "já vi" de cada pessoa).
+    if (url.includes("/rest/v1/rpc/saldo_aviso_config")) {
+      db.saldoAviso ??= { ligado: false, dias_antes: 2, horarios: ["09:00", "15:00"] }; // simulador: pop-up desligado por padrão (só os testes do aviso ligam)
+      return res(200, [db.saldoAviso]);
+    }
+    if (url.includes("/rest/v1/rpc/saldo_aviso_salvar")) {
+      const p = parse();
+      if (!["admin", "gestor"].includes(role)) return res(403, { code: "42501", message: "Só administrador e gestor mudam o aviso de saldo." });
+      if (!(p.p_dias >= 1 && p.p_dias <= 30)) return res(400, { code: "22023", message: "Escolha de 1 a 30 dias de antecedência." });
+      const hs = [...new Set((p.p_horarios ?? []).filter((h) => /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(h)))].sort();
+      if (hs.length < 1 || hs.length > 6) return res(400, { code: "22023", message: "Informe de 1 a 6 horários válidos (ex.: 09:00)." });
+      db.saldoAviso = { ligado: p.p_ligado ?? true, dias_antes: p.p_dias, horarios: hs };
+      return res(204);
+    }
+    if (url.includes("/rest/v1/rpc/saldo_aviso_visto_lista")) return res(200, Object.entries(db.saldoVisto ?? {}).map(([ad_account_id, visto_em]) => ({ ad_account_id, visto_em })));
+    if (url.includes("/rest/v1/rpc/saldo_aviso_visto_marcar")) {
+      const p = parse();
+      db.saldoVisto ??= {};
+      for (const id of p.p_ids ?? []) db.saldoVisto[id] = new Date().toISOString();
+      return res(204);
+    }
     // Etapa 56: último contato pelos grupos. db.grupoContato = linhas já prontas (cliente, grupo, datas por lado);
     // admin/gestor veem todas; os outros só as dos clientes de que são AM (db.waAiAmClients).
     if (url.includes("/rest/v1/rpc/grupo_contato_lista")) {

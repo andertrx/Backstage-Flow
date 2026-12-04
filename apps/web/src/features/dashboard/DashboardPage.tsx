@@ -11,6 +11,7 @@ import { useActiveClients } from "@/features/clients/api.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { useDashboardSummary } from "./api.ts";
 import { ChartsSection } from "./ChartsSection.tsx";
+import { SaldosAcabando } from "@/features/balance/SaldosAcabando.tsx";
 import { UltimoContatoCard } from "@/features/client-contact/UltimoContato.tsx";
 import { CurrencyTabs } from "./CurrencyTabs.tsx";
 import { resolveFilterPeriod } from "./filters.ts";
@@ -91,6 +92,8 @@ export function DashboardPage() {
       </div>
       {/* Etapa 36.7: atalho da Central (só para quem está nela; mesma consulta do sino). */}
       <OpsShortcut />
+      {/* Etapa 59: clientes com saldo acabando (precisam de cobrança) + pop-up nos horários da agência. */}
+      <SaldosAcabando />
       {/* Etapa 37.6: alertas de desempenho abertos (respeita o cliente e a plataforma escolhidos). */}
       <MonitorShortcut clientId={filters.clientId} platform={filters.platform} />
       {/* Etapa 56: último contato com o cliente pelos grupos de WhatsApp (verde/amarelo/vermelho). */}
