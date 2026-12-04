@@ -160,7 +160,7 @@
 - [ ] **Número principal (Etapa 58):** em Integrações → Números da equipe, cadastrar o seu número como principal (final 6623) e o do pessoal da agência com o nome de cada um.
 - [ ] **Saldos acabando (Etapa 59):** conferir no Dashboard se a lista bate com as contas reais e ajustar em "Configurar aviso" os dias e horários do pop-up (padrão: 2 dias, 09:00 e 15:00).
 - [ ] **Aviso do CRM conta como contato (Etapa 60):** migração aplicada e testada. Falta só conferir, no próximo envio do CRM, se a mensagem aparece como "aviso do CRM" no Relacionamento.
-- [ ] **Contato por fora (Etapa 61):** rodar `supabase/tests/t61_contato_por_fora.sql` (precisa da aprovação do Supabase) e registrar uma ligação de verdade no Relacionamento para conferir.
+- [ ] **Contato por fora (Etapa 61):** teste do banco feito (5 verificações OK). Falta só registrar uma ligação de verdade no Relacionamento para conferir.
 - [ ] **Conferir no Meta a primeira venda sem valor** (03/12/2026, `docs/etapa-34-tracking/T5.45-VENDA-SEM-VALOR.md`): marcar uma venda sem valor na Prata e Pérola e ver no Gerenciador de Eventos se o Meta aceitou o Purchase com valor 0.
 - [ ] **Conferir as 6 possíveis vendas da Prata e Pérola** (02/12/2026): a leitura do mês (T5.44) sugeriu 6 vendas. Conferir em Tracking → Painel → Conversas e marcar ou descartar. Amanhã (3h), ver se a rodada automática diz "0 sugestões" ou só as conversas novas.
 - [x] **Botão "Analisar conversas agora"** (02/12/2026, `docs/etapa-34-tracking/T5.43-ANALISE-IA-NA-HORA.md`): publicado e testado na Prata e Pérola. Nada pendente do Ander; quando quiser, teste o botão pelo celular.

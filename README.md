@@ -235,7 +235,7 @@ O projeto é construído em etapas. A documentação de cada etapa fica em [`doc
 - [Etapa 58 — Número principal e nome de quem mandou (último contato)](docs/etapa-58-equipe-principal/58-NUMERO-PRINCIPAL-E-NOME-DE-QUEM-MANDOU.md) ✅ 03/12
 - [Etapa 59 — Saldos acabando no Dashboard e pop-up de cobrança](docs/etapa-59-saldos-acabando/59-SALDOS-ACABANDO-E-POPUP-DE-COBRANCA.md) ✅ 04/12
 - [Etapa 60 — O aviso do CRM passa a contar como contato ("aviso do CRM")](docs/etapa-60-aviso-do-crm/60-AVISO-DO-CRM-CONTA-COMO-CONTATO.md) ✅ 04/12
-- [Etapa 61 — Registrar à mão um contato por fora do WhatsApp (ligação, reunião...)](docs/etapa-61-contato-por-fora/61-CONTATO-POR-FORA-DO-WHATSAPP.md) ✅ 04/12 — falta rodar o teste SQL
+- [Etapa 61 — Registrar à mão um contato por fora do WhatsApp (ligação, reunião...)](docs/etapa-61-contato-por-fora/61-CONTATO-POR-FORA-DO-WHATSAPP.md) ✅ 04/12
 - [Desativado sai de todas as telas do dia a dia (Monitoramento, Sincronização, Campanhas, Relatórios, Meta/Google Ads)](docs/CLIENTE-DESATIVADO.md#desativado-sai-de-todas-as-telas-do-dia-a-dia-30112026) ✅ 30/11
 
 ## Estrutura

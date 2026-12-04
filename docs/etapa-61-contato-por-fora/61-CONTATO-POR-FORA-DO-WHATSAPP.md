@@ -22,5 +22,5 @@ Migração `20261204190000_contato_por_fora.sql` (aplicada): a tabela acima, fun
 
 ## Testes
 - Unitários (shared e web), tipos, lint, segredos e navegador (`contato-por-fora.mjs` novo, mais Relacionamento, último contato e Dashboard): passam. O teste novo cobre registrar pela linha e pelo topo, vermelho virar verde com "ligação", "Desfazer", data futura recusada, tabela, celular e Account Manager só no cliente dele.
-- Teste SQL `supabase/tests/t61_contato_por_fora.sql`: escrito, **ainda não executado** (o pedido de aprovação do Supabase ficou sem resposta). Rodar e conferir "R: 5 verificações OK".
+- Teste SQL `supabase/tests/t61_contato_por_fora.sql`: **5 verificações OK**, desfeito no final (registrar e listar; validações de tipo, futuro, 90 dias e observação grande; quem não pode ver o cliente não registra, não lê e não arquiva; "Desfazer" arquiva e continua no histórico; aviso de vermelho considera o contato por fora).
 - Alerta de segurança do Supabase: o único novo é "RLS ligado sem política" na tabela nova (esperado: só as funções acessam).
