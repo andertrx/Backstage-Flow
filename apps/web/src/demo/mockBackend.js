@@ -2236,7 +2236,38 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
     // admin/gestor veem todas; os outros só as dos clientes de que são AM (db.waAiAmClients).
     if (url.includes("/rest/v1/rpc/grupo_contato_lista")) {
       const ok = (cid) => ["admin", "gestor"].includes(role) || (db.waAiAmClients ?? []).includes(cid);
-      return res(200, (db.grupoContato ?? []).filter((l) => ok(l.cliente_id)));
+      const ultimoExterno = (cid) => (db.contatosExternos ?? []).filter((e) => e.cliente_id === cid && !e.arquivado_em).sort((a, b) => b.ocorreu_em.localeCompare(a.ocorreu_em))[0];
+      return res(200, (db.grupoContato ?? []).filter((l) => ok(l.cliente_id)).map((l) => {
+        const x = ultimoExterno(l.cliente_id);
+        return { ...l, ultima_externo_em: x?.ocorreu_em ?? l.ultima_externo_em ?? null, ultima_externo_tipo: x?.tipo ?? l.ultima_externo_tipo ?? null };
+      }));
+    }
+    // Etapa 61: contatos por fora do WhatsApp registrados à mão (admin, gestor e o Account Manager do cliente).
+    if (url.includes("/rest/v1/rpc/contato_externo_")) {
+      const p = parse();
+      const ok = (cid) => ["admin", "gestor"].includes(role) || (db.waAiAmClients ?? []).includes(cid);
+      db.contatosExternos ??= [];
+      if (url.includes("contato_externo_lista")) {
+        if (!ok(p.p_cliente)) return res(200, []);
+        return res(200, db.contatosExternos.filter((e) => e.cliente_id === p.p_cliente && !e.arquivado_em).sort((a, b) => b.ocorreu_em.localeCompare(a.ocorreu_em)).slice(0, 10)
+          .map((e) => ({ id: e.id, tipo: e.tipo, ocorreu_em: e.ocorreu_em, observacao: e.observacao, registrado_por: "Ander Rodrigues", created_at: e.created_at })));
+      }
+      if (url.includes("contato_externo_salvar")) {
+        if (!ok(p.p_cliente)) return res(403, { code: "42501", message: "Você não pode registrar contato deste cliente." });
+        if (!["ligacao", "reuniao", "presencial", "email", "outro"].includes(p.p_tipo)) return res(400, { code: "22023", message: "Escolha o tipo do contato." });
+        if (Date.parse(p.p_em) > Date.now() + 5 * 60_000) return res(400, { code: "22023", message: "A data do contato não pode estar no futuro." });
+        if (Date.parse(p.p_em) < Date.now() - 90 * 86_400_000) return res(400, { code: "22023", message: "Só dá para registrar contatos dos últimos 90 dias." });
+        const id = `ce-${db.contatosExternos.length + 1}`;
+        db.contatosExternos.push({ id, cliente_id: p.p_cliente, tipo: p.p_tipo, ocorreu_em: p.p_em, observacao: p.p_obs ?? null, created_at: new Date().toISOString(), arquivado_em: null });
+        return res(200, id);
+      }
+      if (url.includes("contato_externo_arquivar")) {
+        const e = db.contatosExternos.find((x) => x.id === p.p_id && !x.arquivado_em);
+        if (!e) return res(404, { code: "P0002", message: "Contato não encontrado." });
+        if (!ok(e.cliente_id)) return res(403, { code: "42501", message: "Você não pode mexer no contato deste cliente." });
+        e.arquivado_em = new Date().toISOString();
+        return res(204);
+      }
     }
     if (url.includes("/rest/v1/wa_equipe_numeros")) {
       if (!["admin", "gestor"].includes(role)) return res(200, []);

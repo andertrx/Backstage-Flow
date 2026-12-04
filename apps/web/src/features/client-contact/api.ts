@@ -69,3 +69,41 @@ export function useTornarPrincipal() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: KEY }),
   });
 }
+
+export interface ContatoExterno { id: string; tipo: string; ocorreu_em: string; observacao: string | null; registrado_por: string | null; created_at: string }
+
+/** Etapa 61: contatos por fora do WhatsApp (ligação, reunião...) registrados à mão — os mais recentes de um cliente. */
+export function useContatosExternos(clienteId: string | null) {
+  return useQuery({
+    queryKey: [...KEY, "externos", clienteId],
+    enabled: Boolean(clienteId),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("contato_externo_lista", { p_cliente: clienteId });
+      if (error) throw new FriendlyError(friendlyDbError(error, "Não conseguimos carregar os contatos registrados."));
+      return (data ?? []) as ContatoExterno[];
+    },
+  });
+}
+
+export function useSalvarContatoExterno() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (i: { clienteId: string; tipo: string; em: string; obs: string }) => {
+      const { error } = await supabase.rpc("contato_externo_salvar", { p_cliente: i.clienteId, p_tipo: i.tipo, p_em: i.em, p_obs: i.obs.trim() || null });
+      if (error) throw regra(error, "Não conseguimos registrar o contato.");
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+/** "Desfazer": o registro continua no histórico, mas deixa de contar. */
+export function useArquivarContatoExterno() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("contato_externo_arquivar", { p_id: id });
+      if (error) throw regra(error, "Não conseguimos desfazer o contato.");
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: KEY }),
+  });
+}

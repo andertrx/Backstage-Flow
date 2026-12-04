@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { contagemPorCor, corDoContato, dataHoraBr, diasDesde, faixaNaRegua, filtrarContatos, ordenarContatos, posicaoNaRegua, REGUA_FAIXAS, REGUA_MARCAS, quemContato, resumoContato, textoContato } from "./ultimoContato.ts";
+import { contagemPorCor, corDoContato, dataHoraBr, diasDesde, faixaNaRegua, filtrarContatos, ordenarContatos, posicaoNaRegua, REGUA_FAIXAS, REGUA_MARCAS, agoraBrasiliaLocal, brasiliaParaIso, quemContato, resumoContato, textoContato } from "./ultimoContato.ts";
 
 // 03/12/2026 13:00 em Brasília
 const NOW = Date.parse("2026-12-03T16:00:00Z");
-const linha = (id: string, o: Partial<{ v: string; t: string; c: string; m: string; k: string }> = {}) => ({
-  cliente_id: id, cliente_nome: id, grupo_nome: null, ultima_voce_em: o.v ?? null, ultima_time_em: o.t ?? null, ultima_cliente_em: o.c ?? null, ultima_manual_em: o.m ?? null, ultima_crm_em: o.k ?? null, desde: "2026-12-03T16:07:00Z",
+const linha = (id: string, o: Partial<{ v: string; t: string; c: string; m: string; k: string; x: string; xt: string }> = {}) => ({
+  cliente_id: id, cliente_nome: id, grupo_nome: null, ultima_voce_em: o.v ?? null, ultima_time_em: o.t ?? null, ultima_cliente_em: o.c ?? null, ultima_manual_em: o.m ?? null, ultima_crm_em: o.k ?? null, ultima_externo_em: o.x ?? null, ultima_externo_tipo: o.xt ?? null, desde: "2026-12-03T16:07:00Z",
 });
 
 describe("último contato (Etapa 56)", () => {
@@ -100,5 +100,22 @@ describe("último contato (Etapa 56)", () => {
     expect(resumoContato(linha("b", { k: "2026-12-01T12:00:00Z", c: "2026-12-02T12:00:00Z" }), NOW).lado).toBe("cliente");
     expect(resumoContato(linha("c", { k: "2026-12-02T12:00:00Z", c: "2026-12-02T12:00:00Z" }), NOW).lado).toBe("cliente");
     expect(resumoContato(linha("d", { k: "2026-12-02T12:00:00Z", m: "2026-12-02T12:00:00Z" }), NOW).lado).toBe("crm");
+  });
+
+  it("contato por fora registrado à mão conta e aparece com o tipo (Etapa 61)", () => {
+    const r = resumoContato(linha("a", { x: "2026-12-02T12:00:00Z", xt: "ligacao", c: "2026-11-25T12:00:00Z" }), NOW);
+    expect(r).toMatchObject({ lado: "externo", dias: 1, cor: "verde", quem: "ligação" });
+    expect(textoContato(r, null)).toBe("ontem · ligação");
+    expect(quemContato(resumoContato(linha("b", { x: "2026-12-02T12:00:00Z", xt: "reuniao" }), NOW))).toBe("reunião");
+    expect(quemContato(resumoContato(linha("c", { x: "2026-12-02T12:00:00Z" }), NOW))).toBe("contato por fora");
+    // mensagem real mais nova ou igual passa por cima; o contato por fora vale mais que aviso do CRM e data informada
+    expect(resumoContato(linha("d", { x: "2026-12-01T12:00:00Z", xt: "ligacao", c: "2026-12-02T12:00:00Z" }), NOW).lado).toBe("cliente");
+    expect(resumoContato(linha("e", { x: "2026-12-02T12:00:00Z", xt: "ligacao", k: "2026-12-02T12:00:00Z", m: "2026-12-02T12:00:00Z" }), NOW).lado).toBe("externo");
+  });
+
+  it("data e hora do campo vêm de Brasília", () => {
+    expect(brasiliaParaIso("2026-12-03T10:30")).toBe("2026-12-03T13:30:00.000Z");
+    expect(brasiliaParaIso("03/12/2026")).toBeNull();
+    expect(agoraBrasiliaLocal(Date.parse("2026-12-03T13:30:00Z"))).toBe("2026-12-03T10:30");
   });
 });
