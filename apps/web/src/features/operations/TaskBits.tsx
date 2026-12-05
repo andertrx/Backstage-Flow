@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn.ts";
 import { formatDate } from "@/lib/format.ts";
 import type { OpsTaskPerson, OpsTaskRow } from "./tasksApi.ts";
+import { SubtarefasNoCartao } from "./SubtarefasResumo.tsx";
 
 export function initials(name: string) {
   return name.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase() || "?";
@@ -105,11 +106,13 @@ export function TaskCard({ task, today, sectorName, sectorColor, onOpen, showSta
   onOpen: () => void;
   showStatus?: boolean;
 }) {
+  // Etapa 62.3: o cartão virou um bloco com o botão principal e, embaixo, as subtarefas (que abrem no próprio cartão).
   return (
-    <button type="button" onClick={onOpen} data-testid="ops-task-card"
-      className="block w-full space-y-2 rounded-xl bg-white p-3.5 text-left shadow-card ring-1 ring-slate-200/80 transition duration-150 hover:-translate-y-0.5 hover:shadow-elevated hover:ring-brand-300 focus-visible:outline-2 focus-visible:outline-brand-600">
+    <div data-testid="ops-task-card" className="overflow-hidden rounded-xl bg-white shadow-card ring-1 ring-slate-200/80 transition duration-150 hover:-translate-y-0.5 hover:shadow-elevated hover:ring-brand-300">
+    <button type="button" onClick={onOpen} data-testid="ops-task-card-open"
+      className="block w-full space-y-2 p-3.5 text-left focus-visible:outline-2 focus-visible:outline-brand-600">
       <div className="flex items-start justify-between gap-2">
-        <span className="flex items-center gap-1.5"><span className="text-[11px] font-semibold text-slate-400">#{task.number}</span><SubtaskBadge task={task} /></span>
+        <span className="text-[11px] font-semibold text-slate-400">#{task.number}</span>
         <PriorityBadge priority={task.priority} />
       </div>
       <ParentTag task={task} />
@@ -134,5 +137,7 @@ export function TaskCard({ task, today, sectorName, sectorColor, onOpen, showSta
         </span>
       </div>
     </button>
+    <SubtarefasNoCartao task={task} today={today} />
+    </div>
   );
 }

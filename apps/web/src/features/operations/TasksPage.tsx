@@ -1,6 +1,6 @@
 import { OPS_PRIORITIES, OPS_PRIORITY_LABELS, OPS_STATUS_CATEGORIES, opsCleanViewFilters, opsToday } from "@backstage/shared";
 import { ClipboardList, Columns3, List, Plus, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Alert } from "@/components/ui/alert.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -12,6 +12,7 @@ import { useDebouncedValue } from "@/lib/useDebouncedValue.ts";
 import { usePersistentState } from "@/lib/usePersistentState.ts";
 import { KanbanBoard } from "./KanbanBoard.tsx";
 import { SavedViews } from "./SavedViews.tsx";
+import { LinhasSubtarefas, SetaSubtarefas } from "./SubtarefasResumo.tsx";
 import { DueLabel, ParentTag, PeopleStack, PriorityBadge, StatusPill, SubtaskBadge } from "./TaskBits.tsx";
 import { TaskFormModal } from "./TaskFormModal.tsx";
 import { type OpsTaskFilters, type OpsTaskRow, useOpsTasks } from "./tasksApi.ts";
@@ -34,12 +35,15 @@ export function ViewToggle({ view, onChange, canKanban }: { view: TaskView; onCh
 
 export function TaskTable({ tasks, ctx, today, onOpen }: { tasks: OpsTaskRow[]; ctx: TasksContext; today: string; onOpen: (id: string) => void }) {
   const sectorById = new Map(ctx.sectors.map((s) => [s.id, s]));
+  // Etapa 62.3: tarefas com as subtarefas abertas logo abaixo (a setinha abre e fecha).
+  const [abertas, setAbertas] = useState<Set<string>>(() => new Set());
+  const alternar = (id: string) => setAbertas((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   return (
     <Card className="overflow-x-auto">
       <table className="min-w-full divide-y divide-slate-200 text-sm" data-testid="ops-task-table">
         <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
           <tr>
-            <th className="px-4 py-3">Tarefa</th>
+            <th className="py-3 pl-9 pr-4">Tarefa</th>
             <th className="px-4 py-3">Status</th>
             <th className="px-4 py-3">Prioridade</th>
             <th className="px-4 py-3">Setor</th>
@@ -49,14 +53,18 @@ export function TaskTable({ tasks, ctx, today, onOpen }: { tasks: OpsTaskRow[]; 
         </thead>
         <tbody className="divide-y divide-slate-100">
           {tasks.map((t) => (
-            <tr key={t.id} className="cursor-pointer hover:bg-blue-50/40" onClick={() => onOpen(t.id)} data-testid="ops-task-row">
-              <td className="px-4 py-3">
+            <Fragment key={t.id}>
+            <tr className="cursor-pointer hover:bg-blue-50/40" onClick={() => onOpen(t.id)} data-testid="ops-task-row">
+              <td className="py-3 pl-2 pr-4">
+                <span className="flex items-start gap-1">
+                <SetaSubtarefas task={t} aberto={abertas.has(t.id)} onToggle={() => alternar(t.id)} />
                 <button type="button" className="text-left" onClick={(e) => { e.stopPropagation(); onOpen(t.id); }}>
                   <span className="text-xs font-semibold text-slate-400">#{t.number} </span>
                   <span className="font-semibold text-slate-900">{t.title}</span>{" "}<SubtaskBadge task={t} />
                   <ParentTag task={t} />
                   <span className="block text-xs text-slate-500">{t.client_name ?? "Tarefa interna"}{t.blockers > 0 ? " · depende de outra tarefa" : ""}</span>
                 </button>
+                </span>
               </td>
               <td className="px-4 py-3"><StatusPill name={t.status_name} color={t.status_color} /></td>
               <td className="px-4 py-3"><PriorityBadge priority={t.priority} /></td>
@@ -64,6 +72,8 @@ export function TaskTable({ tasks, ctx, today, onOpen }: { tasks: OpsTaskRow[]; 
               <td className="px-4 py-3"><PeopleStack people={t.people} /></td>
               <td className="px-4 py-3"><DueLabel task={t} today={today} /></td>
             </tr>
+            {abertas.has(t.id) && <LinhasSubtarefas parentId={t.id} today={today} sectorName={(id) => sectorById.get(id)?.name ?? "—"} onOpen={onOpen} />}
+            </Fragment>
           ))}
         </tbody>
       </table>
