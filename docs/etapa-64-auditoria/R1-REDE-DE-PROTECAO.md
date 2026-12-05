@@ -30,7 +30,7 @@ A bateria completa de navegador nunca tinha rodado inteira de uma vez desde as �
 | `performance` | Limite de 15 chamadas no Dashboard; hoje são 17 (Último contato, Etapa 56/57; aviso de saldo, Etapa 59), nenhuma repetida | Limite para 17, com o motivo escrito |
 | `client-report` | O robô digitava antes de o site reposicionar o cursor (16 ms); uma pessoa não digita tão rápido | Teste espera o cursor |
 | `campaign-builder-esteira` | No GitHub a lista ainda se montava no instante da conferência (passa aqui) | Teste espera o item aparecer |
-| `responsive` | **Real:** no celular o 1º número do Dashboard (Investimento) fica a 1.145 px, abaixo da primeira tela (844 px). Acima dele vêm os cartões da Central, do Monitoramento, os filtros e avisos | **Não mexi** (decisão de tela sua). Fica falhando de propósito até você decidir |
+| `responsive` | No celular o 1º número do Dashboard (Investimento) fica a 1.145 px, abaixo da primeira tela (844 px); acima vêm os cartões da Central, do Monitoramento, os filtros e avisos | **Decisão do Ander (05/12): deixar como está por ora.** O teste passou a conferir que o número aparece ao rolar (e continua conferindo filtros recolhidos, nada vazando para o lado etc.) |
 
 ## CONFERÊNCIA DAS FUNÇÕES PUBLICADAS (registro inicial)
 - 12 funções com código mais novo no repositório do que no ar. Em 11 delas a diferença está só em partes compartilhadas usadas por **outras** funções (ex.: lista de limites de pedidos, cliente do Meta com ações novas do Criar campanhas) — sem efeito no que elas fazem hoje; vão se igualar quando forem republicadas pelo botão.
@@ -52,10 +52,10 @@ Não se aplica (sem mudança no produto). Tempo da verificação no GitHub: cód
 ## RISCOS PENDENTES
 - Sem a chave do Supabase no GitHub, a publicação continua manual.
 - Repositório ainda **público** no GitHub; se ficar privado, a verificação gasta minutos do plano gratuito (~25 min por envio na branch da refatoração).
-- `responsive` falhando até a decisão sobre o Dashboard no celular.
+- Dashboard no celular: números abaixo da primeira tela, mantido por decisão do Ander (05/12); rever quando quiser.
 
 ## ROLLBACK
 Apagar `.github/workflows/verificar.yml`, `scripts/e2e-todos.mjs`, `scripts/conferir-funcoes.mjs`, `supabase/config.toml`, `supabase/functions/PUBLICADAS.json` e voltar `publicar-funcao.yml` (`git revert` dos commits da R1). Os 4 testes atualizados podem ser revertidos isoladamente.
 
 ## STATUS
-Concluído na branch `claude/refatoracao-64`, com 2 pendências suas (chave do Supabase no GitHub; decisão do Dashboard no celular).
+Concluído na branch `claude/refatoracao-64`, com 1 pendência sua (chave do Supabase no GitHub).

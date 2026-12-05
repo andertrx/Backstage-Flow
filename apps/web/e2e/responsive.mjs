@@ -95,10 +95,14 @@ check(await drawer.count() === 0, "celular: ao escolher uma tela o menu fecha so
 // 3) Celular: filtros recolhidos atrás do botão "Filtros"
 await open("/");
 const toggle = page.getByTestId("filters-toggle");
-check(await toggle.isVisible() && !(await page.getByLabel("Cliente").isVisible()), "celular: filtros recolhidos (números aparecem na primeira tela)");
+check(await toggle.isVisible() && !(await page.getByLabel("Cliente").isVisible()), "celular: filtros recolhidos atrás do botão Filtros");
 check((await page.getByTestId("period-text").innerText()).length > 0, "celular: o período escolhido continua visível");
-const kpiTop = (await page.getByRole("group", { name: "Investimento", exact: true }).boundingBox()).y;
-check(kpiTop < 844, `celular: primeiro número visível sem rolar (${Math.round(kpiTop)}px)`);
+// Decisão do Ander (05/12/2026, Etapa 64 R1): no celular o Dashboard fica como está — os cartões da Central e do
+// Monitoramento vêm antes dos números. Antes exigia o 1º número sem rolar (<844 px); agora confere que ele aparece ao rolar.
+const kpi = page.getByRole("group", { name: "Investimento", exact: true });
+await kpi.scrollIntoViewIfNeeded();
+check(await kpi.isVisible(), `celular: o primeiro número aparece ao rolar (fica a ${Math.round((await kpi.boundingBox()).y + (await page.evaluate(() => window.scrollY)))} px do topo)`);
+await page.evaluate(() => window.scrollTo(0, 0));
 await toggle.click();
 await page.getByLabel("Cliente").selectOption({ index: 1 });
 await page.waitForURL((u) => u.searchParams.has("cliente"));
