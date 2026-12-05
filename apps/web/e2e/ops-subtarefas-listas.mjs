@@ -45,7 +45,8 @@ await page.getByRole("button", { name: "Kanban" }).click();
 const cardParent = page.getByTestId("ops-task-card").filter({ has: page.getByTestId("ops-card-subtasks-toggle") });
 await cardParent.waitFor();
 check(await page.getByTestId("ops-task-card").filter({ hasText: "Tarefa sem subtarefas" }).getByTestId("ops-card-subtasks-toggle").count() === 0, "cartão sem subtarefas não tem rodapé");
-check((await cardParent.getByTestId("ops-card-subtasks-toggle").innerText()).includes("1/3"), "rodapé do cartão mostra 1/3 subtarefas");
+// Espera a contagem atualizada (a subtarefa concluída na Lista pode levar um instante para chegar ao Kanban).
+check(await cardParent.getByTestId("ops-card-subtasks-toggle").filter({ hasText: "1/3" }).waitFor({ timeout: 10_000 }).then(() => true, () => false), "rodapé do cartão mostra 1/3 subtarefas");
 await cardParent.getByTestId("ops-card-subtasks-toggle").click();
 await cardParent.getByTestId("ops-card-subtask").first().waitFor();
 check(await cardParent.getByTestId("ops-card-subtask").count() === 3 && await page.getByTestId("ops-task-detail").count() === 0, "a minilista abre no cartão sem abrir a tarefa");
