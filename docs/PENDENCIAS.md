@@ -54,7 +54,7 @@
   Sem isso, o botão "Conectar Google Ads" dá erro de redirecionamento no Google.
 
 ## GitHub
-- [ ] Deixar o repositório **privado** (em 27/09/2026 o GitHub ainda informava "público"). Teste: abrir github.com/andertrx/Backstage-Flow numa aba anônima → deve aparecer 404.
+- [ ] Deixar o repositório **privado** (em 27/09/2026 e de novo em **05/12/2026** o GitHub ainda informava "público"; caminho: Settings → General → Danger Zone → Change visibility → Private; com ele privado, a verificação automática gasta minutos do plano gratuito, ~25 min por envio na branch da refatoração). Teste: abrir github.com/andertrx/Backstage-Flow numa aba anônima → deve aparecer 404.
 
 ## Monitoramento (Etapa 37.3) — limpeza de 1 minuto, quando der
 - [ ] No Supabase → SQL Editor, rodar estas 2 linhas:
@@ -160,6 +160,7 @@
 - [ ] **Número principal (Etapa 58):** em Integrações → Números da equipe, cadastrar o seu número como principal (final 6623) e o do pessoal da agência com o nome de cada um.
 - [ ] **Saldos acabando (Etapa 59):** conferir no Dashboard se a lista bate com as contas reais e ajustar em "Configurar aviso" os dias e horários do pop-up (padrão: 2 dias, 09:00 e 15:00).
 - [ ] **Aviso do CRM conta como contato (Etapa 60):** migração aplicada e testada. Falta só conferir, no próximo envio do CRM, se a mensagem aparece como "aviso do CRM" no Relacionamento.
+- [ ] **Chave do Supabase no GitHub (Etapa 64, R1 — 05/12/2026):** sem ela o botão "Publicar função do Supabase" não funciona (testado: falhou com "Access token not provided"). Passos: (1) Supabase → seu avatar → **Account preferences → Access Tokens → Generate new token** (nome: "GitHub publicar funções"); (2) GitHub → repositório → **Settings → Secrets and variables → Actions → New repository secret**, nome `SUPABASE_ACCESS_TOKEN`, cole o token **só ali** (nunca no chat). Depois disso eu publico a `meta-builder` v16 (Criativos ativos por vídeo/imagem) e as funções que estão atrás do repositório.
 - [ ] **Contratos (Etapa 63.1):** cadastrar o contrato de cada cliente na aba "Contrato" da ficha (fee, dia do vencimento, início). Sem isso, as cobranças (63.2) e o painel Financeiro (63.3) ficam vazios.
 - [ ] **Contato por fora (Etapa 61):** teste do banco feito (5 verificações OK). Falta só registrar uma ligação de verdade no Relacionamento para conferir.
 - [ ] **Conferir no Meta a primeira venda sem valor** (03/12/2026, `docs/etapa-34-tracking/T5.45-VENDA-SEM-VALOR.md`): marcar uma venda sem valor na Prata e Pérola e ver no Gerenciador de Eventos se o Meta aceitou o Purchase com valor 0.

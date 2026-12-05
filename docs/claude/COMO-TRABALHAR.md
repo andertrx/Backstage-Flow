@@ -78,7 +78,13 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium-1194/chrome-linux/chrome node e2e/balanc
 ## 5. Edge Functions (servidor)
 - O código fica em `supabase/functions/<nome>/index.ts`, com partes comuns em `_shared/`.
 - **Testes:** `npm run test:functions`. **Tipos:** `npm run check:functions`.
-- **Publicar** (12/11/2026 — agora há CLI com token na sessão; é o caminho principal):
+- **Publicar — caminho principal desde 05/12/2026 (Etapa 64, R1):** botão do GitHub **"Publicar função do Supabase"** (Actions → Run workflow → nome da função), a partir da branch do repositório.
+  - O "exige login" (`verify_jwt`) de cada função vem de `supabase/config.toml` (igual ao que estava no ar em 05/12). Não escolha à mão.
+  - Precisa do segredo `SUPABASE_ACCESS_TOKEN` no GitHub (Settings → Secrets and variables → Actions). **Em 05/12/2026 ainda não estava cadastrado** (pendência do Ander).
+  - Depois de publicar, registre em `supabase/functions/PUBLICADAS.json` (versão, data, commit); o resumo do fluxo mostra o que escrever.
+  - `node scripts/conferir-funcoes.mjs` lista as funções cujo código mudou depois da última publicação (roda também no fluxo "Verificar").
+- **Verificação automática (fluxo "Verificar"):** a cada envio em `claude/**` roda tipos, lint, testes, segredos, build e funções (Deno); os testes de navegador (`scripts/e2e-todos.mjs`, 4 partes) rodam na branch `claude/refatoracao-64`, em pull request, toda segunda e quando pedidos.
+- **Publicar pela CLI local** (12/11/2026 — máquina do Ander, CLI autenticada):
   1. `supabase.cmd functions deploy <nome> --remote=dkatllzkmlzpginuzvis --use-api --yes`
      - `--use-api` empacota no servidor (não precisa de Docker) e leva junto o `packages/shared`.
      - A CLI já está autenticada na máquina do Ander (`supabase.cmd login` feito em 12/11/2026).
