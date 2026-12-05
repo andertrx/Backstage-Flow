@@ -1,6 +1,7 @@
 import { can, formatCnpj, formatPhone, opsCan, PLATFORMS } from "@backstage/shared";
 import { UltimoContatoLinha } from "@/features/client-contact/UltimoContato.tsx";
-import { ArrowLeft, CalendarDays, ClipboardList, History, Info as InfoIcon, LayoutDashboard, Pencil, Power, PowerOff, Radar, Trash2 } from "lucide-react";
+import { ArrowLeft, CalendarDays, ClipboardList, FileSignature, History, Info as InfoIcon, LayoutDashboard, Pencil, Power, PowerOff, Radar, Trash2 } from "lucide-react";
+import { ContratoTab } from "@/features/finance/ContratoTab.tsx";
 import { type ReactNode, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { Alert } from "@/components/ui/alert.tsx";
@@ -30,7 +31,7 @@ import { useSearchParamsUpdater } from "@/lib/useSearchParamsUpdater.ts";
 import { PageSkeleton } from "@/components/ui/skeleton.tsx";
 import { confirmar } from "@/lib/confirmStore.ts";
 
-type ClientTab = "dados" | "tarefas" | "historico" | "reunioes";
+type ClientTab = "dados" | "tarefas" | "historico" | "reunioes" | "contrato";
 
 /** Abas que passaram para o Tracking (endereços antigos de quem salvou o link). */
 const MOVED_TO_TRACKING: Record<string, string> = { conversas: "conversas", contatos: "contatos", site: "site", whatsapp: "whatsapp", sugestoes: "sugestoes" };
@@ -113,6 +114,8 @@ export function ClientDetailPage() {
     { id: "tarefas", label: "Tarefas", icon: ClipboardList, show: showOps },
     { id: "historico", label: "Histórico Operacional", icon: History, show: showOps },
     { id: "reunioes", label: "Reuniões", icon: CalendarDays, show: showOps },
+    // Etapa 63.1: contrato (fee, vencimento) — só o administrador vê (o banco também confere).
+    { id: "contrato", label: "Contrato", icon: FileSignature, show: profile?.role === "admin" },
   ];
   const tabs = allTabs.filter((t) => t.show);
   const tab: ClientTab = tabs.find((t) => t.id === asked)?.id ?? "dados";
@@ -219,6 +222,7 @@ export function ClientDetailPage() {
 
       {(tab === "tarefas" || tab === "historico") && <ClientOpsTab clientId={client.id} tab={tab} />}
       {tab === "reunioes" && <ClientMeetingsList clientId={client.id} />}
+      {tab === "contrato" && <ContratoTab clienteId={client.id} clienteNome={client.name} />}
 
       {tab === "dados" && (<>
       <Card className="p-6">

@@ -2269,6 +2269,53 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
         return res(204);
       }
     }
+    // Etapa 63.1: contrato do cliente com a agência — só o administrador (o banco confere de verdade).
+    if (url.includes("/rest/v1/rpc/contrato_")) {
+      const p = parse();
+      const negar = () => res(403, { code: "42501", message: "Só o administrador vê e mexe em contratos." });
+      if (role !== "admin") return negar();
+      db.contratos ??= [];
+      const motivos = [["resultado", "Resultado abaixo do esperado"], ["preco", "Preço / corte de custos"], ["outra_agencia", "Foi para outra agência"], ["internalizou", "Passou a fazer internamente"],
+        ["pausa_negocio", "Pausou ou fechou o negócio"], ["atendimento", "Insatisfação com o atendimento"], ["outro", "Outro"]];
+      const ordem = { ativo: 0, pausado: 0, substituido: 1, encerrado: 1 };
+      if (url.includes("contrato_motivos")) return res(200, motivos.map(([id, nome]) => ({ id, nome })));
+      if (url.includes("contrato_lista")) {
+        return res(200, db.contratos.filter((c) => c.cliente_id === p.p_cliente)
+          .sort((a, b) => ordem[a.situacao] - ordem[b.situacao] || b.created_at.localeCompare(a.created_at))
+          .map(({ cliente_id: _c, motivo_saida_id, ...c }) => ({ ...c, motivo_saida: motivos.find((m) => m[0] === motivo_saida_id)?.[1] ?? null, criado_por_nome: "Ander Rodrigues" })));
+      }
+      if (url.includes("contrato_salvar")) {
+        const x = p.p ?? {};
+        const fee = Number(x.fee_mensal);
+        if (!(fee > 0 && fee < 1e7)) return res(400, { code: "22023", message: "Informe o valor mensal (maior que zero)." });
+        if (!["BRL", "USD"].includes(x.moeda)) return res(400, { code: "22023", message: "Moeda inválida." });
+        const dia = Number(x.dia_vencimento);
+        if (!(dia >= 1 && dia <= 28)) return res(400, { code: "22023", message: "Escolha o dia de vencimento entre 1 e 28." });
+        if (!x.inicio) return res(400, { code: "22023", message: "Informe o início do contrato." });
+        if (x.fim && x.fim < x.inicio) return res(400, { code: "22023", message: "O fim não pode ser antes do início." });
+        const atual = db.contratos.find((c) => c.cliente_id === p.p_cliente && ["ativo", "pausado"].includes(c.situacao));
+        if (atual) atual.situacao = "substituido";
+        const id = `ct-${db.contratos.length + 1}`;
+        db.contratos.push({ id, cliente_id: p.p_cliente, fee_mensal: fee, moeda: x.moeda, dia_vencimento: dia, inicio: x.inicio, fim: x.fim || null,
+          renovacao_automatica: x.renovacao_automatica !== false, reajuste_em: x.reajuste_em || null, reajuste_obs: x.reajuste_obs || null, observacao: x.observacao || null,
+          situacao: atual?.situacao === "pausado" ? "pausado" : "ativo", encerrado_em: null, motivo_saida_id: null, motivo_obs: null, created_at: new Date().toISOString() });
+        return res(200, id);
+      }
+      const c = db.contratos.find((k) => k.id === p.p_id);
+      if (!c) return res(404, { code: "P0002", message: "Contrato não encontrado." });
+      if (url.includes("contrato_pausar")) {
+        if (!["ativo", "pausado"].includes(c.situacao)) return res(400, { code: "22023", message: "Só dá para pausar ou retomar o contrato vigente." });
+        c.situacao = p.p_pausar ? "pausado" : "ativo";
+        return res(204);
+      }
+      if (url.includes("contrato_encerrar")) {
+        if (!["ativo", "pausado"].includes(c.situacao)) return res(400, { code: "22023", message: "Este contrato não está vigente." });
+        if (!motivos.some((m) => m[0] === p.p_motivo)) return res(400, { code: "22023", message: "Escolha o motivo da saída." });
+        if (!p.p_data || p.p_data < c.inicio) return res(400, { code: "22023", message: "A data de encerramento não pode ser antes do início." });
+        Object.assign(c, { situacao: "encerrado", encerrado_em: p.p_data, motivo_saida_id: p.p_motivo, motivo_obs: p.p_obs ?? null });
+        return res(204);
+      }
+    }
     if (url.includes("/rest/v1/wa_equipe_numeros")) {
       if (!["admin", "gestor"].includes(role)) return res(200, []);
       return res(200, (db.equipeNumeros ?? []).filter((n) => !n.arquivado_em));

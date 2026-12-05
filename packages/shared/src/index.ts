@@ -51,3 +51,4 @@ export * from "./results/sheets.ts";
 export * from "./results/read.ts";
 export * from "./results/ranking.ts";
 export * from "./operations/ultimoContato.ts";
+export * from "./finance/contratos.ts";

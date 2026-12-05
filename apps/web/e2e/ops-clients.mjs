@@ -183,11 +183,11 @@ const waitFor = async (page, fn, what) => {
     "avanço automático registrado com a regra, como Sistema");
   await page.screenshot({ path: `${SHOTS}/ops-filas.png`, fullPage: true });
 
-  // Abas na ficha do cliente (cadastro atual): Dados gerais continua igual
+  // Abas na ficha do cliente (cadastro atual): Dados gerais continua igual (Etapa 63.1: o administrador também vê "Contrato")
   await page.goto(`${BASE}/clientes/${AURORA}`);
   await page.getByRole("heading", { name: "Dados cadastrais" }).waitFor();
   const clientTabs = await page.getByRole("navigation", { name: "Abas do cliente" }).getByRole("button").allInnerTexts();
-  check(JSON.stringify(clientTabs) === JSON.stringify(["Resumo", "Tarefas", "Histórico Operacional", "Reuniões"]), `abas na ficha do cliente (${clientTabs.join(", ")})`);
+  check(JSON.stringify(clientTabs) === JSON.stringify(["Resumo", "Tarefas", "Histórico Operacional", "Reuniões", "Contrato"]), `abas na ficha do cliente (${clientTabs.join(", ")})`);
   await page.getByRole("button", { name: "Histórico Operacional" }).click();
   await page.getByTestId("client-ops-tab").getByText(/Avanço automático/).first().waitFor();
   check(page.url().includes("aba=historico"), "aba fica no endereço");
