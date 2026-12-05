@@ -38,6 +38,11 @@ export const ACTION_LABELS: Record<string, string> = {
   "tarefa.subtarefa_criada": "Criou uma subtarefa",
   "tarefa.subtarefa_incluida": "Incluiu uma subtarefa",
   "tarefa.subtarefa_removida": "Retirou uma subtarefa",
+  "tarefa.checklist_incluido": "Incluiu na checklist",
+  "tarefa.checklist_feito": "Marcou na checklist",
+  "tarefa.checklist_reaberto": "Desmarcou na checklist",
+  "tarefa.checklist_renomeado": "Renomeou item da checklist",
+  "tarefa.checklist_retirado": "Tirou da checklist",
   "tarefa.repeticao": "Passou a repetir a tarefa",
   "tarefa.repeticao_parada": "Parou a repetição",
   "reuniao.repeticao": "Passou a repetir a reunião",
@@ -81,6 +86,9 @@ export function activityText(a: { action: string; before: Record<string, unknown
     case "tarefa.dependencia_retirada": return `Não depende mais de #${String(before.depende_de)}`;
     case "tarefa.subtarefa_criada": case "tarefa.subtarefa_incluida": return `#${String(after.numero ?? "")} ${String(after.titulo ?? "")}`.trim();
     case "tarefa.subtarefa_removida": return `#${String(after.numero ?? "")} ${String(after.titulo ?? "")}`.trim();
+    case "tarefa.checklist_incluido": case "tarefa.checklist_feito": case "tarefa.checklist_reaberto": return String(after.item ?? "");
+    case "tarefa.checklist_renomeado": return `${String(before.item ?? "")} → ${String(after.item ?? "")}`;
+    case "tarefa.checklist_retirado": return String(before.item ?? "");
     case "tarefa.anexo_incluido": return String(after.arquivo ?? "");
     case "tarefa.anexo_retirado": return String(before.arquivo ?? "");
     case "cliente.fluxo_iniciado": return `Etapa: ${stage(String(after.etapa))}`;

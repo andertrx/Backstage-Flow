@@ -111,7 +111,13 @@ export function TasksPage() {
   const [q, setQ] = useState("");
   const [params] = useSearchParams();
   // Atalhos do Painel chegam com filtros no endereço (?due=atrasadas&sector_id=…).
-  const [filters, setFilters] = useState<Omit<OpsTaskFilters, "q">>(() => tasksFiltersFrom(Object.fromEntries(params)));
+  // Etapa 62.3/62.4 (pedido do Ander): "Só principais" vem ligado quando a tela abre sem filtro — as subtarefas aparecem
+  // dentro da principal (setinha na Lista, rodapé no cartão). Um clique desliga e mostra todas soltas.
+  const [filters, setFilters] = useState<Omit<OpsTaskFilters, "q">>(() => {
+    const src = Object.fromEntries(params);
+    const temFiltro = TASK_VIEW_KEYS.some((k) => k in src);
+    return temFiltro ? tasksFiltersFrom(src) : { top_only: true };
+  });
   const [creating, setCreating] = useState(false);
   const debounced = useDebouncedValue(q.trim(), 300);
   const f = useMemo(() => ({ ...filters, q: debounced || undefined, archived: view === "kanban" ? false : filters.archived }), [filters, debounced, view]);
@@ -122,7 +128,8 @@ export function TasksPage() {
     if (v === "" || v === false) delete next[k]; else next[k] = k === "status_ids" || k === "priorities" ? [v] : v;
     return next as OpsTaskFilters;
   });
-  const active = Object.keys(filters).length > 0 || Boolean(debounced);
+  const PADRAO = { top_only: true };
+  const active = JSON.stringify(filters) !== JSON.stringify(PADRAO) || Boolean(debounced);
 
   return (
     <div className="space-y-4" data-testid="ops-tasks">
@@ -180,7 +187,7 @@ export function TasksPage() {
             <input type="checkbox" checked={Boolean(filters.archived)} onChange={(e) => set("archived", e.target.checked)} /> Só arquivadas
           </label>
         )}
-        {active && <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => { setFilters({}); setQ(""); }}>Limpar filtros</Button>}
+        {active && <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => { setFilters(PADRAO); setQ(""); }}>Limpar filtros</Button>}
       </div>
       <SavedViews page="tarefas" keys={TASK_VIEW_KEYS} current={{ ...filters, abertas: Boolean(filters.categories) }} onApply={(v) => setFilters(tasksFiltersFrom(v))} />
 

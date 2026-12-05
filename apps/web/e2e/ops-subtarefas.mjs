@@ -101,9 +101,14 @@ check(true, "histórico registra a criação de subtarefa");
 await page.keyboard.press("Escape");
 await page.goto(`${BASE}/operacoes/tarefas`);
 await page.getByTestId("ops-kanban").waitFor();
+// Etapa 62.4 (pedido do Ander): a tela abre com "Só principais" ligado; as subtarefas ficam dentro do cartão da principal.
+await page.waitForFunction(() => document.querySelectorAll('[data-testid="ops-task-card"]').length === 1);
+check(await page.getByLabel("Só principais").isChecked() && await page.getByTestId("ops-parent-tag").count() === 0, "abre com 'Só principais' ligado (subtarefas dentro da principal)");
 check(await page.getByTestId("ops-subtask-badge").count() === 1, "Kanban: selo de subtarefas só na principal");
 check((await page.getByTestId("ops-subtask-badge").textContent()).includes("3/3"), "Kanban: selo 3/3");
-check(await page.getByTestId("ops-parent-tag").count() === 3, "Kanban: cada subtarefa mostra '↳ de #N'");
+await page.getByLabel("Só principais").uncheck();
+await page.waitForFunction(() => document.querySelectorAll('[data-testid="ops-task-card"]').length === 4);
+check(await page.getByTestId("ops-parent-tag").count() === 3, "desligando 'Só principais', cada subtarefa mostra '↳ de #N'");
 check((await page.getByTestId("ops-parent-tag").first().textContent()).includes(`de #${parent.number}`), "Kanban: aponta para a principal");
 await page.getByLabel("Só principais").check();
 await page.waitForFunction(() => document.querySelectorAll('[data-testid="ops-task-card"]').length === 1);

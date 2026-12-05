@@ -354,7 +354,7 @@ export function handleOpsTasks({ db, url, method, parse, rawBody, role, userId, 
   }
   const prefixes = ["ops_task", "ops_comment", "ops_attachment", "ops_directory", "ops_team_counts", "ops_status", "ops_client", "ops_demand",
     "ops_queue", "ops_activity_type", "ops_lead", "ops_loss_reason", "ops_meeting", "ops_notification", "ops_recurrence",
-    "ops_saved_view", "ops_my_summary", "ops_dashboard", "ops_search", "ops_onboarding_template", "ops_archive_list", "ops_config", "ops_subtask"];
+    "ops_saved_view", "ops_my_summary", "ops_dashboard", "ops_search", "ops_onboarding_template", "ops_archive_list", "ops_config", "ops_subtask", "ops_checklist"];
   if (!prefixes.some((x) => url.includes(`/rest/v1/rpc/${x}`))) return null;
   const p = parse();
   db.rpcCalls.push({ fn: url.split("/rpc/")[1].split("?")[0], ...p });
@@ -520,6 +520,68 @@ export function handleOpsTasks({ db, url, method, parse, rawBody, role, userId, 
       if (changed.length) log(t, "tarefa.editada", {}, Object.fromEntries(changed.map((k) => [map[k], fields[k]])));
     }
     return res(200, t.id);
+  }
+  // Etapa 62.4: checklist da tarefa (passos pequenos). Marcar: quem muda status; editar itens: quem edita a tarefa.
+  if (url.includes("/rest/v1/rpc/ops_checklist_")) {
+    db.opsChecklist ??= [];
+    const ativos = (taskId) => db.opsChecklist.filter((c) => c.task_id === taskId && !c.arquivado_em).sort((a, b) => a.posicao - b.posicao);
+    const tarefaOk = (taskId, editar) => {
+      const t = find(taskId);
+      if (!t) return { erro: bad("Tarefa não encontrada.") };
+      if (t.archived_at) return { erro: bad("Tarefa arquivada: desarquive para mexer na checklist.") };
+      if (editar ? !can("ops.tasks.edit") : !(can("ops.cards.move") || can("ops.tasks.edit"))) return { erro: deny() };
+      return { t };
+    };
+    if (rpc("ops_checklist_lista")) {
+      const t = find(p.p_task);
+      if (!t) return res(200, []);
+      return res(200, ativos(t.id).map((c) => ({ id: c.id, texto: c.texto, feito: c.feito, feito_em: c.feito_em, feito_por_nome: c.feito ? "Ander Rodrigues" : null, posicao: c.posicao })));
+    }
+    if (rpc("ops_checklist_adicionar")) {
+      const { t, erro } = tarefaOk(p.p_task, true);
+      if (erro) return erro;
+      const texto = String(p.p_texto ?? "").trim();
+      if (!texto || texto.length > 200) return bad("Escreva o item (até 200 letras).");
+      if (ativos(t.id).length >= 100) return bad("A checklist pode ter até 100 itens.");
+      const id = crypto.randomUUID();
+      db.opsChecklist.push({ id, task_id: t.id, texto, feito: false, feito_em: null, posicao: Math.max(0, ...ativos(t.id).map((c) => c.posicao)) + 1, arquivado_em: null });
+      log(t, "tarefa.checklist_incluido", null, { item: texto });
+      return res(200, id);
+    }
+    const item = db.opsChecklist.find((c) => c.id === p.p_item && !c.arquivado_em);
+    if (rpc("ops_checklist_ordenar")) {
+      const { t, erro } = tarefaOk(p.p_task, true);
+      if (erro) return erro;
+      const ids = ativos(t.id).map((c) => c.id).sort();
+      if (JSON.stringify([...(p.p_ids ?? [])].sort()) !== JSON.stringify(ids)) return conflict();
+      (p.p_ids ?? []).forEach((id, i) => { db.opsChecklist.find((c) => c.id === id).posicao = i + 1; });
+      return res(204);
+    }
+    if (!item) return res(404, { code: "P0002", message: "Item não encontrado." });
+    if (rpc("ops_checklist_marcar")) {
+      const { t, erro } = tarefaOk(item.task_id, false);
+      if (erro) return erro;
+      if (item.feito !== Boolean(p.p_feito)) {
+        Object.assign(item, { feito: Boolean(p.p_feito), feito_em: p.p_feito ? new Date().toISOString() : null });
+        log(t, p.p_feito ? "tarefa.checklist_feito" : "tarefa.checklist_reaberto", null, { item: item.texto });
+      }
+      return res(204);
+    }
+    if (rpc("ops_checklist_renomear")) {
+      const { t, erro } = tarefaOk(item.task_id, true);
+      if (erro) return erro;
+      const texto = String(p.p_texto ?? "").trim();
+      if (!texto || texto.length > 200) return bad("Escreva o item (até 200 letras).");
+      if (texto !== item.texto) { log(t, "tarefa.checklist_renomeado", { item: item.texto }, { item: texto }); item.texto = texto; }
+      return res(204);
+    }
+    if (rpc("ops_checklist_arquivar")) {
+      const { t, erro } = tarefaOk(item.task_id, true);
+      if (erro) return erro;
+      item.arquivado_em = new Date().toISOString();
+      log(t, "tarefa.checklist_retirado", { item: item.texto }, null);
+      return res(204);
+    }
   }
   // Etapa 62.2: mudar um campo só (título, prazo, prioridade), com as mesmas checagens da gravação.
   if (rpc("ops_task_patch")) {

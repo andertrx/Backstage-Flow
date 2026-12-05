@@ -17,6 +17,7 @@ import { Avatar, DueLabel, StatusPill } from "./TaskBits.tsx";
 import { DeleteCardButton } from "./DeleteCardButton.tsx";
 import { AttributeBar, InlineDescription, InlineTitle } from "./TaskAttributes.tsx";
 import { Subtarefas } from "./Subtarefas.tsx";
+import { Checklist } from "./Checklist.tsx";
 import { PeopleFields, peopleInputFrom, TaskFormModal } from "./TaskFormModal.tsx";
 import {
   OPS_FILE_ACCEPT, type OpsDirectory, type OpsPeopleInput, type OpsStatus, type OpsTaskDetail, openAttachment, useAddAttachment, useAddComment,
@@ -440,6 +441,7 @@ export function TaskDetail({ id, sectors, statuses, directory, me, onClose }: {
                 </Section>
               )}
               {!d.parent && <Subtarefas detail={d} statuses={statuses} directory={directory} me={me} />}
+              <Checklist detail={d} />
               <ParentControl detail={d} />
               <People detail={d} directory={directory} me={me} />
               <Dependencies detail={d} />

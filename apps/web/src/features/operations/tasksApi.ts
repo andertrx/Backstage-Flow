@@ -309,6 +309,68 @@ export function usePatchTask() {
   });
 }
 
+/** Etapa 62.4: item da checklist da tarefa (passo pequeno, sem responsável nem prazo). */
+export interface OpsChecklistItem { id: string; texto: string; feito: boolean; feito_em: string | null; feito_por_nome: string | null; posicao: number }
+
+export function useChecklist(taskId: string) {
+  return useQuery({
+    queryKey: [...TASKS_KEY, "checklist", taskId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("ops_checklist_lista", { p_task: taskId });
+      if (error) throw new FriendlyError(friendlyDbError(error, "Não conseguimos carregar a checklist."));
+      return (data ?? []) as OpsChecklistItem[];
+    },
+  });
+}
+
+export function useChecklistAdd() {
+  return useOpsMutation(async (v: { taskId: string; texto: string }) => {
+    const { error } = await supabase.rpc("ops_checklist_adicionar", { p_task: v.taskId, p_texto: v.texto });
+    if (error) throw new FriendlyError(ownDbError(error, "Não conseguimos incluir o item."));
+  });
+}
+
+/** Marcar/desmarcar: a tela muda na hora e volta se o banco recusar. */
+export function useChecklistMark() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { taskId: string; id: string; feito: boolean }) => {
+      const { error } = await supabase.rpc("ops_checklist_marcar", { p_item: v.id, p_feito: v.feito });
+      if (error) throw new FriendlyError(ownDbError(error, "Não conseguimos marcar o item."));
+    },
+    onMutate: async (v) => {
+      const key = [...TASKS_KEY, "checklist", v.taskId];
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<OpsChecklistItem[]>(key);
+      queryClient.setQueryData<OpsChecklistItem[]>(key, (cur) => cur?.map((i) => (i.id === v.id ? { ...i, feito: v.feito } : i)));
+      return { before, key };
+    },
+    onError: (_e, _v, ctx) => { if (ctx) queryClient.setQueryData(ctx.key, ctx.before); },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+export function useChecklistRename() {
+  return useOpsMutation(async (v: { id: string; texto: string }) => {
+    const { error } = await supabase.rpc("ops_checklist_renomear", { p_item: v.id, p_texto: v.texto });
+    if (error) throw new FriendlyError(ownDbError(error, "Não conseguimos renomear o item."));
+  });
+}
+
+export function useChecklistArchive() {
+  return useOpsMutation(async (id: string) => {
+    const { error } = await supabase.rpc("ops_checklist_arquivar", { p_item: id });
+    if (error) throw new FriendlyError(ownDbError(error, "Não conseguimos tirar o item."));
+  });
+}
+
+export function useChecklistReorder() {
+  return useOpsMutation(async (v: { taskId: string; ids: string[] }) => {
+    const { error } = await supabase.rpc("ops_checklist_ordenar", { p_task: v.taskId, p_ids: v.ids });
+    if (error) throw new FriendlyError(ownDbError(error, "Não conseguimos mudar a ordem da checklist."));
+  });
+}
+
 /** T5.32: nova ordem das subtarefas de uma tarefa. */
 export function useReorderSubtasks() {
   return useOpsMutation(async (v: { parent: string; ids: string[] }) => {
