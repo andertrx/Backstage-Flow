@@ -1,0 +1,83 @@
+# Configuração do Supabase usada só para PUBLICAR as Edge Functions pelo GitHub (Etapa 64, R1).
+# "verify_jwt" = a função exige login do Supabase antes de rodar. Os valores abaixo são os que estão no ar em 05/12/2026;
+# as funções com "false" conferem quem chama por dentro (segredo do agendador, chave do webhook, assinatura do Meta, token do MCP...).
+# Mudar um valor aqui muda a segurança da função no próximo envio: só com revisão.
+project_id = "dkatllzkmlzpginuzvis"
+
+[functions.ad-accounts]
+verify_jwt = true
+
+[functions.admin-users]
+verify_jwt = true
+
+[functions.capi-sender]
+verify_jwt = false
+
+[functions.client-report-email]
+verify_jwt = false
+
+[functions.client-report-link]
+verify_jwt = false
+
+[functions.envio-aviso]
+verify_jwt = false
+
+[functions.google-agenda]
+verify_jwt = true
+
+[functions.lead-webhook]
+verify_jwt = false
+
+[functions.mcp]
+verify_jwt = false
+
+[functions.meta-builder]
+verify_jwt = true
+
+[functions.monitor-email]
+verify_jwt = false
+
+[functions.ops-push]
+verify_jwt = false
+
+[functions.sales-webhook]
+verify_jwt = false
+
+[functions.sheets]
+verify_jwt = false
+
+[functions.sync]
+verify_jwt = false
+
+[functions.track]
+verify_jwt = false
+
+[functions.tracking-destinations]
+verify_jwt = true
+
+[functions.tracking-whatsapp]
+verify_jwt = true
+
+[functions.wa-ai]
+verify_jwt = false
+
+[functions.wa-gateway]
+verify_jwt = true
+
+[functions.wa-grupos-contato]
+verify_jwt = false
+
+[functions.wa-health]
+verify_jwt = false
+
+[functions.wa-inbound]
+verify_jwt = false
+
+[functions.wa-instance]
+verify_jwt = true
+
+[functions.wa-send]
+verify_jwt = false
+
+[functions.whatsapp-webhook]
+verify_jwt = false

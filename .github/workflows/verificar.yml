@@ -1,0 +1,86 @@
+# Etapa 64 (R1) — verificação automática a cada envio de código.
+# Não usa nenhum segredo e não publica nada: só confere o código.
+name: Verificar
+
+on:
+  push:
+    branches: ["claude/**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      navegador:
+        description: "Rodar também todos os testes de navegador?"
+        type: boolean
+        default: true
+  schedule:
+    - cron: "17 9 * * 1" # toda segunda 06:17 (Brasília): bateria completa de navegador
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verificar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codigo:
+    name: Tipos, lint, testes, segredos e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # o conferidor de funções usa o histórico
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run check:secrets
+      - run: npm run build
+      - name: Funções publicadas x repositório (só aviso)
+        run: node scripts/conferir-funcoes.mjs
+
+  funcoes:
+    name: Edge Functions (Deno)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test --config supabase/functions/deno.json --allow-env supabase/functions/
+      - run: deno check --config supabase/functions/deno.json supabase/functions/*/index.ts
+
+  navegador:
+    name: Testes de navegador (parte ${{ matrix.parte }}/4)
+    # Bateria completa (~4 min por parte): a cada envio na branch da refatoração, em pull request, toda segunda e quando pedida à mão.
+    if: github.ref == 'refs/heads/claude/refatoracao-64' || github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.navegador)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Site gerado no ar (porta 4173)
+        run: |
+          (cd apps/web && npx vite preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &)
+          npx -y wait-on@8 http://localhost:4173 --timeout 60000
+      - run: node scripts/e2e-todos.mjs
+        env:
+          E2E_BASE_URL: http://localhost:4173
+          PARTE: ${{ matrix.parte }}
+          PARTES: 4

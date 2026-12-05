@@ -1,0 +1,136 @@
+{
+  "_explicacao": "Versão de cada Edge Function no ar (lida do Supabase em 05/12/2026). Atualize a cada publicação (o fluxo 'Publicar função do Supabase' mostra o que escrever). 'commit' vazio = publicada antes deste registro, commit exato desconhecido.",
+  "funcoes": {
+    "ad-accounts": {
+      "versao": 17,
+      "publicada_em": "2026-11-16T12:44:32Z",
+      "commit": null
+    },
+    "admin-users": {
+      "versao": 13,
+      "publicada_em": "2026-09-27T18:16:33Z",
+      "commit": null
+    },
+    "capi-sender": {
+      "versao": 10,
+      "publicada_em": "2026-11-20T18:37:53Z",
+      "commit": null
+    },
+    "client-report-email": {
+      "versao": 8,
+      "publicada_em": "2026-10-13T15:56:44Z",
+      "commit": null
+    },
+    "client-report-link": {
+      "versao": 7,
+      "publicada_em": "2026-09-27T12:55:11Z",
+      "commit": null
+    },
+    "envio-aviso": {
+      "versao": 2,
+      "publicada_em": "2026-11-09T05:57:26Z",
+      "commit": null
+    },
+    "google-agenda": {
+      "versao": 1,
+      "publicada_em": "2026-11-07T05:40:23Z",
+      "commit": null
+    },
+    "lead-webhook": {
+      "versao": 1,
+      "publicada_em": "2026-11-08T05:12:57Z",
+      "commit": null
+    },
+    "mcp": {
+      "versao": 9,
+      "publicada_em": "2026-11-16T00:35:29Z",
+      "commit": null
+    },
+    "meta-builder": {
+      "versao": 15,
+      "publicada_em": "2026-12-01T15:50:41Z",
+      "commit": null,
+      "pendente": "O código do repositório (commit e4aad9b, 'Criativos ativos: um de cada criativo') ainda não foi publicado: no ar está a v15."
+    },
+    "monitor-email": {
+      "versao": 7,
+      "publicada_em": "2026-10-03T02:05:13Z",
+      "commit": null
+    },
+    "ops-push": {
+      "versao": 1,
+      "publicada_em": "2026-10-26T03:16:15Z",
+      "commit": null
+    },
+    "sales-webhook": {
+      "versao": 3,
+      "publicada_em": "2026-11-08T05:18:30Z",
+      "commit": null
+    },
+    "sheets": {
+      "versao": 11,
+      "publicada_em": "2026-10-22T16:12:45Z",
+      "commit": null
+    },
+    "sync": {
+      "versao": 16,
+      "publicada_em": "2026-11-08T16:27:19Z",
+      "commit": null
+    },
+    "track": {
+      "versao": 11,
+      "publicada_em": "2026-10-23T22:03:56Z",
+      "commit": null
+    },
+    "tracking-destinations": {
+      "versao": 8,
+      "publicada_em": "2026-09-27T05:22:50Z",
+      "commit": null
+    },
+    "tracking-whatsapp": {
+      "versao": 12,
+      "publicada_em": "2026-11-09T06:21:16Z",
+      "commit": null
+    },
+    "wa-ai": {
+      "versao": 3,
+      "publicada_em": "2026-12-02T16:24:20Z",
+      "commit": null
+    },
+    "wa-gateway": {
+      "versao": 4,
+      "publicada_em": "2026-11-09T14:22:19Z",
+      "commit": null
+    },
+    "wa-grupos-contato": {
+      "versao": 4,
+      "publicada_em": "2026-12-03T15:50:32Z",
+      "commit": null
+    },
+    "wa-health": {
+      "versao": 1,
+      "publicada_em": "2026-11-21T15:38:40Z",
+      "commit": null
+    },
+    "wa-inbound": {
+      "versao": 7,
+      "publicada_em": "2026-11-19T05:50:25Z",
+      "commit": null
+    },
+    "wa-instance": {
+      "versao": 15,
+      "publicada_em": "2026-11-27T04:09:16Z",
+      "commit": null
+    },
+    "wa-send": {
+      "versao": 3,
+      "publicada_em": "2026-11-09T14:21:28Z",
+      "commit": null
+    },
+    "whatsapp-webhook": {
+      "versao": 9,
+      "publicada_em": "2026-10-25T23:41:53Z",
+      "commit": null
+    }
+  }
+}
