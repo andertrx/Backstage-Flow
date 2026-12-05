@@ -72,6 +72,8 @@ function seed(db) {
   await page.getByTestId("wa-conversation").first().click();
   await page.getByTestId("wa-chat").waitFor();
   check((await page.getByTestId("wa-chat-phone").innerText()).includes("+55 (45) 99999-8888"), "mostra o telefone completo");
+  // Espera as mensagens carregarem (no GitHub a conversa pode chegar um instante depois do cabeçalho).
+  await page.getByTestId("wa-messages").locator("p.whitespace-pre-wrap").nth(2).waitFor({ timeout: 10_000 }).catch(() => {});
   const bodies = await page.getByTestId("wa-messages").locator("p.whitespace-pre-wrap").allInnerTexts();
   check(JSON.stringify(bodies) === JSON.stringify(["Oi, vi o anúncio", "Olá João! Posso ajudar?", "Fechado, vou pagar agora"]), `mensagens em ordem de leitura (${bodies.join(" | ")})`);
   check(await page.getByTestId("wa-msg-enviada").count() === 1 && await page.getByTestId("wa-msg-recebida").count() === 2, "enviadas e recebidas separadas");

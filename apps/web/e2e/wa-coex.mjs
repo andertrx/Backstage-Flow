@@ -65,6 +65,7 @@ function seed(db) {
   await dlg.getByTestId("wa-coex-on").waitFor();
   check((await dlg.getByTestId("wa-coex-on").innerText()).includes("+55 45 3000-4242") && await dlg.getByLabel(/ID do número de telefone/).count() === 0,
     "ligado: mostra o número e esconde o formulário manual");
+  await dlg.getByRole("button", { name: "Ligar de novo (trocar o número)" }).waitFor({ timeout: 10_000 }).catch(() => {});
   check(await dlg.getByRole("button", { name: "Ligar de novo (trocar o número)" }).count() === 1, "dá para ligar de novo (trocar o número)");
   check(!(await dlg.getByTestId("wa-api-status").innerText()).includes("Falta o segredo"), "ligado por Coexistence não pede segredo por número (usa o do app da agência)");
   await page.screenshot({ path: `${SHOTS}/whatsapp-coexistence-ligado.png`, fullPage: true });
