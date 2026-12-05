@@ -19,7 +19,7 @@ Branch: `claude/refatoracao-64` (o site no ar **não** mudou: ele é publicado p
 | `.github/workflows/publicar-funcao.yml` | Tira a escolha manual do "exige login" (passa a vir do `config.toml`) e mostra o que registrar depois de publicar. |
 | `supabase/functions/PUBLICADAS.json` (novo) | Versão e data de cada função no ar (lido do Supabase em 05/12). |
 | `scripts/conferir-funcoes.mjs` (novo) | Mostra as funções cujo código mudou depois da última publicação (segue os imports, inclui `_shared` e `packages/shared`). |
-| `apps/web/e2e/design.mjs`, `performance.mjs`, `client-report.mjs`, `campaign-builder-esteira.mjs` | Testes desatualizados ou apressados achados pela verificação (detalhe abaixo). |
+| `apps/web/e2e/design.mjs`, `performance.mjs`, `client-report.mjs`, `campaign-builder-esteira.mjs`, `ops-subtarefas-listas.mjs`, `conversas-whatsapp.mjs`, `wa-coex.mjs` | Testes desatualizados ou apressados achados pela verificação (detalhe abaixo). |
 | `docs/claude/COMO-TRABALHAR.md`, `docs/PENDENCIAS.md` | Novo jeito de publicar e as pendências do Ander. |
 
 ## O QUE A VERIFICAÇÃO JÁ ACHOU (primeira rodada completa)
@@ -38,7 +38,10 @@ A bateria completa de navegador nunca tinha rodado inteira de uma vez desde as �
 
 ## TESTES
 - Local: tipos, lint, unitários, segredos — OK; roteiro de navegador testado numa amostra (4 arquivos, 83 verificações) e nos testes corrigidos (`client-report` 3x seguidas, `design`, `performance`, `campaign-builder-esteira`).
-- GitHub (rodada 2, antes das correções): código ✅, funções ✅, navegador 3 de 4 partes com falhas (os 5 testes acima). Resultado da rodada 3 (depois das correções): ver relatório no chat.
+- GitHub, rodada 2 (antes das correções): código ✅, funções ✅, navegador com os 5 testes acima falhando.
+- GitHub, rodada 3: apareceram mais 3 testes **apressados** (`ops-subtarefas-listas`, `conversas-whatsapp`, `wa-coex`), que passam aqui e passaram na rodada anterior: o robô conferia antes da tela terminar de carregar. Corrigidos para esperar.
+- O roteiro agora repete **uma vez** um teste que falha: se passar, aparece como **"instável"** com aviso no GitHub (não fica escondido); se falhar de novo, é falha.
+- **GitHub, rodada 4 (final, commit `5cf923a`):** código ✅, funções ✅, navegador **140 arquivos, 3.204 verificações ok, 0 instáveis, 1 falha: `responsive`** (a decisão pendente do Dashboard no celular).
 
 ## COMPATIBILIDADE
 Nada do site, do banco ou das funções no ar foi alterado. O `config.toml` só é usado pelo botão de publicação.
