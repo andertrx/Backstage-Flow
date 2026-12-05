@@ -123,7 +123,8 @@ check(db.metaBuilder.esteiraPublished?.[0]?.target?.adSetId === "120250174283950
 // A lista de rascunhos abre o editor certo
 await page.getByRole("link", { name: "Rascunhos" }).click();
 await page.getByText("Subir criativos", { exact: true }).last().waitFor();
-check(await page.getByTestId("builder-rascunhos").getByText("Subir criativos").isVisible(), "lista marca a esteira");
+// Espera o item aparecer na lista (no GitHub a tela pode ainda estar se montando no instante da conferência).
+check(await page.getByTestId("builder-rascunhos").getByText("Subir criativos").first().waitFor({ timeout: 10_000 }).then(() => true, () => false), "lista marca a esteira");
 
 check(errors.length === 0, `sem erros no console (${errors.join(" | ")})`);
 await browser.close();

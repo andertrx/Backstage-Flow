@@ -182,6 +182,9 @@ const section = (page, name) => page.getByRole("region", { name: `Conta ${name}`
   await tpl.getByRole("button", { name: "{investimento}" }).waitFor();
   await tpl.getByLabel("Frase do resumo").fill("Investimos ");
   await tpl.getByRole("button", { name: "{investimento}" }).click();
+  // O site põe o cursor depois do marcador no quadro seguinte (requestAnimationFrame): espera antes de digitar,
+  // senão o robô digita mais rápido que uma pessoa e parte do texto cai antes do cursor ser reposicionado.
+  await page.waitForFunction(() => { const el = document.querySelector('[data-testid="summary-template"] textarea, [data-testid="summary-template"] input'); return el && document.activeElement === el && el.selectionStart === el.value.length; });
   await tpl.getByLabel("Frase do resumo").press("End");
   await tpl.getByLabel("Frase do resumo").pressSequentially(" e vieram {resultados} {nome_resultado}. {comparacao}");
   await tpl.getByTestId("summary-preview").waitFor();

@@ -35,7 +35,9 @@ check(first.repeated.length === 0, `Dashboard: nenhuma chamada repetida (${first
 // Etapa 37.6: +1 chamada para a faixa do Monitoramento no dashboard (resumo dos alertas abertos).
 // Central 36.17: +1 chamada para o lembrete de tarefa vencida (8h/12h/17h), só para quem está na Central.
 // Etapa 41.2: +1 chamada para a aprovação do envio semanal de hoje, só para quem tem "Envios semanais".
-check(first.total <= 15, `Dashboard: poucas chamadas ao abrir (${first.total})`);
+// Etapa 56/57: +1 chamada para o "Último contato" (grupo_contato_lista) no Dashboard.
+// Etapa 59: +1 chamada para a configuração do aviso de saldo (saldo_aviso_config).
+check(first.total <= 17, `Dashboard: poucas chamadas ao abrir (${first.total})`);
 check(rpc("dashboard_summary") === 2, "resumo: período atual + período de comparação (2 chamadas)");
 
 // 2) Trocar o período: só o que depende do período (resumo x2 + gráfico)
