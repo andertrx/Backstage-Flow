@@ -41,7 +41,8 @@ A bateria completa de navegador nunca tinha rodado inteira de uma vez desde as �
 - GitHub, rodada 2 (antes das correções): código ✅, funções ✅, navegador com os 5 testes acima falhando.
 - GitHub, rodada 3: apareceram mais 3 testes **apressados** (`ops-subtarefas-listas`, `conversas-whatsapp`, `wa-coex`), que passam aqui e passaram na rodada anterior: o robô conferia antes da tela terminar de carregar. Corrigidos para esperar.
 - O roteiro agora repete **uma vez** um teste que falha: se passar, aparece como **"instável"** com aviso no GitHub (não fica escondido); se falhar de novo, é falha.
-- **GitHub, rodada 4 (final, commit `5cf923a`):** código ✅, funções ✅, navegador **140 arquivos, 3.204 verificações ok, 0 instáveis, 1 falha: `responsive`** (a decisão pendente do Dashboard no celular).
+- **GitHub, rodada 4 (final, commit `5cf923a`):** código ✅, funções ✅, navegador 140 arquivos, 3.204 verificações ok, 0 instáveis, 1 falha: `responsive`.
+- **GitHub, rodada 5 (depois da decisão do Dashboard no celular, commit `c9a6516`): tudo verde** — código ✅, funções ✅, navegador **140 arquivos, 3.213 verificações ok, 0 falhas, 0 instáveis**.
 
 ## COMPATIBILIDADE
 Nada do site, do banco ou das funções no ar foi alterado. O `config.toml` só é usado pelo botão de publicação.
