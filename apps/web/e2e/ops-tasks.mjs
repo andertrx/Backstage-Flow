@@ -125,7 +125,11 @@ async function dragTo(page, card, column) {
   check(db.opsTasks[1].status_id === "nao_iniciado", "tarefa bloqueada não finaliza");
   await page.getByRole("button", { name: "Fechar tarefa" }).click();
 
-  // Kanban: arrastar
+  // Kanban: arrastar.
+  // A janela fica larga o bastante para "Em Andamento" e "Em Revisão" caberem juntas na tela. Com 1366 px a coluna de destino
+  // ficava fora da tela e o arrasto dependia do quadro rolar sozinho no meio do movimento — era a falha intermitente deste teste.
+  const tela = page.viewportSize();
+  await page.setViewportSize({ width: 2400, height: tela.height });
   await page.getByTestId("ops-kanban").waitFor();
   const card = page.locator(`[data-testid=ops-kanban-card][data-task="${t1.number}"]`);
   await dragTo(page, card, page.locator("[data-testid=ops-kanban-column][data-status=em_andamento]"));
@@ -142,6 +146,7 @@ async function dragTo(page, card, column) {
   await page.locator("[data-testid=ops-kanban-column][data-status=em_andamento]").getByText("Criar criativos Black Friday").waitFor();
   check(db.opsTasks[0].status_id === "em_andamento", "versão velha: recusa, avisa e o cartão volta");
   await page.screenshot({ path: `${SHOTS}/ops-kanban.png`, fullPage: true });
+  await page.setViewportSize(tela);
 
   // Lista e filtros
   await page.getByRole("button", { name: "Lista" }).click();
