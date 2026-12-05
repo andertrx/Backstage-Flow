@@ -3,18 +3,20 @@ import { OPS_PERSON_ROLE_LABELS, OPS_VISIBILITY_LABELS, opsIsClosed, opsToday } 
 import { Archive, ArchiveRestore, AtSign, CornerDownRight, CornerUpLeft, FileText, Link2, ListChecks, Paperclip, Pencil, Trash2, Upload, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert.tsx";
+import { toast } from "@/lib/toastStore.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { SortableList } from "@/components/ui/sortable-list.tsx";
 import { Select, Textarea } from "@/components/ui/field.tsx";
 import { cn } from "@/lib/cn.ts";
 import { errorMessage } from "@/lib/errors.ts";
-import { formatDate, formatDateTime } from "@/lib/format.ts";
+import { formatDateTime } from "@/lib/format.ts";
 import type { OpsSector } from "./api.ts";
 import { ACTION_LABELS, activityText } from "./activity.ts";
 import { useOpenTask } from "./tasksContext.tsx";
 import { RecurrencePanel } from "./Recurrence.tsx";
-import { Avatar, DueLabel, PriorityBadge, StatusPill } from "./TaskBits.tsx";
+import { Avatar, DueLabel, StatusPill } from "./TaskBits.tsx";
 import { DeleteCardButton } from "./DeleteCardButton.tsx";
+import { AttributeBar, InlineDescription, InlineTitle } from "./TaskAttributes.tsx";
 import { PeopleFields, peopleInputFrom, TaskFormModal } from "./TaskFormModal.tsx";
 import {
   OPS_FILE_ACCEPT, type OpsDirectory, type OpsPeopleInput, type OpsStatus, type OpsTaskDetail, openAttachment, useAddAttachment, useAddComment,
@@ -27,9 +29,9 @@ function formatSize(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
 }
 
-function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+function Section({ title, children, action, id }: { title: string; children: ReactNode; action?: ReactNode; id?: string }) {
   return (
-    <section className="space-y-2">
+    <section className="scroll-mt-4 space-y-2" id={id}>
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">{title}</h3>
         {action}
@@ -374,7 +376,7 @@ function People({ detail, directory, me }: { detail: OpsTaskDetail; directory: O
     try { await set.mutateAsync({ id: detail.task.id, version: detail.task.version, people: editing }); setEditing(null); } catch (err) { setError(errorMessage(err)); }
   }
   return (
-    <Section title="Pessoas" action={detail.can.assign && !editing && !detail.task.archived_at ? (
+    <Section title="Pessoas" id="ops-task-pessoas" action={detail.can.assign && !editing && !detail.task.archived_at ? (
       <Button type="button" variant="ghost" className="px-2 py-1 text-xs" onClick={() => setEditing(peopleInputFrom(detail.people))}>
         <Pencil className="size-3.5" aria-hidden /> Mudar
       </Button>
@@ -417,7 +419,6 @@ export function TaskDetail({ id, sectors, statuses, directory, me, onClose }: {
 }) {
   const q = useOpsTask(id);
   const { open: openTask } = useOpenTask();
-  const setStatus = useSetTaskStatus();
   const archive = useArchiveTask();
   const del = useDeleteTask();
   const [editing, setEditing] = useState(false);
@@ -436,69 +437,80 @@ export function TaskDetail({ id, sectors, statuses, directory, me, onClose }: {
 
   const d = q.data;
   const t = d?.task;
-  const sector = sectors.find((s) => s.id === t?.sector_id);
 
-  async function changeStatus(statusId: string) {
-    if (!t) return;
-    setError(null);
-    try { await setStatus.mutateAsync({ id: t.id, version: t.version, statusId }); } catch (err) { setError(errorMessage(err)); }
-  }
   async function toggleArchive() {
     if (!t) return;
     setError(null);
     try { await archive.mutateAsync({ id: t.id, archived: !t.archived_at }); } catch (err) { setError(errorMessage(err)); }
   }
 
+  const iconBtn = "rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-blue-500";
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(window.location.href); toast.success("Link da tarefa copiado."); }
+    catch { toast.error("Não conseguimos copiar. Copie o endereço da barra do navegador."); }
+  }
+  const canEditHere = Boolean(t && d?.can.edit && !t.archived_at);
+
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/30" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-40 flex items-stretch justify-center bg-slate-900/40 backdrop-blur-[1px] sm:items-center sm:p-4 lg:p-6" onMouseDown={onClose}>
       <aside role="dialog" aria-modal="true" aria-label={t ? `Tarefa #${t.number}` : "Tarefa"} data-testid="ops-task-detail"
-        className="flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
-        <header className="flex items-start gap-3 border-b border-slate-200 px-5 py-4">
-          <div className="min-w-0 flex-1">
+        style={{ maxHeight: "100dvh" }}
+        className="flex h-full w-full flex-col overflow-hidden bg-white shadow-2xl sm:h-[min(92dvh,920px)] sm:max-w-6xl sm:rounded-2xl" onMouseDown={(e) => e.stopPropagation()}>
+        {/* Etapa 62.1 — cabeçalho no estilo ClickUp: caminho, número e ações em ícones (o título fica livre, sem espremer). */}
+        <header className="flex items-center gap-2 border-b border-slate-200 px-4 py-2.5 sm:px-5">
+          <nav aria-label="Caminho da tarefa" className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-slate-500">
+            <span className="truncate font-medium text-slate-600">{t ? t.client_name ?? "Tarefa interna" : " "}</span>
             {d?.parent && (
-              <button type="button" data-testid="ops-task-parent" disabled={!d.parent.visible} onClick={() => d.parent && openTask(d.parent.id)}
-                className="mb-0.5 inline-flex max-w-full items-center gap-1 text-xs font-medium text-blue-700 hover:underline">
-                <CornerDownRight className="size-3.5 shrink-0" aria-hidden />
-                <span className="truncate">parte de #{d.parent.number} {d.parent.visible ? d.parent.title : "(tarefa de outro setor)"}</span>
-              </button>
+              <>
+                <span aria-hidden>›</span>
+                <button type="button" data-testid="ops-task-parent" disabled={!d.parent.visible} onClick={() => d.parent && openTask(d.parent.id)}
+                  className="inline-flex min-w-0 items-center gap-1 font-medium text-blue-700 hover:underline">
+                  <CornerDownRight className="size-3.5 shrink-0" aria-hidden />
+                  <span className="truncate">parte de #{d.parent.number} {d.parent.visible ? d.parent.title : "(tarefa de outro setor)"}</span>
+                </button>
+              </>
             )}
-            <p className="text-xs font-semibold text-slate-400">{t ? `#${t.number}` : " "}{t?.archived_at ? " · arquivada" : ""}{d?.parent ? " · subtarefa" : ""}</p>
-            <h2 className="break-words text-lg font-bold text-slate-900">{t?.title ?? "Carregando…"}</h2>
-          </div>
-          {t && d.can.edit && !t.archived_at && (
-            <Button variant="secondary" className="px-2.5 py-1.5 text-xs" onClick={() => setEditing(true)}><Pencil className="size-3.5" aria-hidden /> Editar</Button>
+            <span aria-hidden>›</span>
+            <span className="shrink-0 font-semibold text-slate-400">{t ? `#${t.number}` : " "}{t?.archived_at ? " · arquivada" : ""}{d?.parent ? " · subtarefa" : ""}</span>
+          </nav>
+          {t && (
+            <button type="button" className={iconBtn} onClick={() => void copyLink()} aria-label="Copiar link" title="Copiar link da tarefa"><Link2 className="size-4" aria-hidden /></button>
+          )}
+          {t && canEditHere && (
+            <button type="button" className={iconBtn} onClick={() => setEditing(true)} aria-label="Editar todos os campos" title="Editar todos os campos"><Pencil className="size-4" aria-hidden /></button>
           )}
           {t && d.can.archive && (
-            <Button variant="secondary" className="px-2.5 py-1.5 text-xs" loading={archive.isPending} onClick={toggleArchive}>
-              {t.archived_at ? <><ArchiveRestore className="size-3.5" aria-hidden /> Desarquivar</> : <><Archive className="size-3.5" aria-hidden /> Arquivar</>}
-            </Button>
+            <button type="button" className={iconBtn} disabled={archive.isPending} onClick={toggleArchive}
+              aria-label={t.archived_at ? "Desarquivar" : "Arquivar"} title={t.archived_at ? "Desarquivar" : "Arquivar"}>
+              {t.archived_at ? <ArchiveRestore className="size-4" aria-hidden /> : <Archive className="size-4" aria-hidden />}
+            </button>
           )}
-          {t && d.can.delete && <DeleteCardButton what="tarefa" label={`#${t.number} ${t.title}`} onDelete={() => del.mutateAsync(t.id)} onDone={onClose} />}
-          <button type="button" onClick={onClose} className="rounded-md p-1 text-slate-500 hover:bg-slate-100" aria-label="Fechar tarefa"><X className="size-5" /></button>
+          {t && d.can.delete && <DeleteCardButton compact what="tarefa" label={`#${t.number} ${t.title}`} onDelete={() => del.mutateAsync(t.id)} onDone={onClose} />}
+          <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden />
+          <button type="button" onClick={onClose} className={iconBtn} aria-label="Fechar tarefa"><X className="size-5" /></button>
         </header>
 
-        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
-          {q.error && <Alert tone="error">{errorMessage(q.error)}</Alert>}
-          {q.isLoading && <div className="h-40 animate-pulse rounded-xl bg-slate-100" aria-label="Carregando" />}
-          {d && t && (
-            <>
-              {error && <Alert tone="error">{error}</Alert>}
-              <div className="flex flex-wrap items-center gap-2">
-                {d.can.move && !t.archived_at ? (
-                  <Select aria-label="Status da tarefa" className="w-auto py-1.5" value={t.status_id} disabled={setStatus.isPending}
-                    onChange={(e) => changeStatus(e.target.value)} data-testid="ops-task-status">
-                    {statuses.filter((s) => s.active || s.id === t.status_id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                  </Select>
-                ) : <StatusPill name={t.status_name} color={t.status_color} />}
-                <PriorityBadge priority={t.priority} />
-                <DueLabel task={t} today={today} />
-                {opsIsClosed(t.category) && t.completed_at && <span className="text-xs text-emerald-700">Concluída em {formatDateTime(t.completed_at)}</span>}
+        {q.error && <div className="p-5"><Alert tone="error">{errorMessage(q.error)}</Alert></div>}
+        {q.isLoading && <div className="m-5 h-40 animate-pulse rounded-xl bg-slate-100" aria-label="Carregando" />}
+        {d && t && (
+          <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:overflow-hidden">
+            {/* Coluna principal: título, atributos, descrição, subtarefas e o resto do trabalho */}
+            <div className="space-y-6 px-4 py-5 sm:px-6 lg:overflow-y-auto" data-testid="ops-task-main">
+              <div className="space-y-3">
+                <InlineTitle detail={d} canEdit={canEditHere} onError={setError} />
+                {error && <Alert tone="error">{error}</Alert>}
+                <AttributeBar detail={d} statuses={statuses} sectors={sectors} today={today} onError={setError}
+                  onPeople={() => document.getElementById("ops-task-pessoas")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                  <DueLabel task={t} today={today} />
+                  {opsIsClosed(t.category) && t.completed_at && <span className="text-emerald-700">Concluída em {formatDateTime(t.completed_at)}</span>}
+                </div>
               </div>
 
-              <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+              <InlineDescription detail={d} canEdit={canEditHere} onError={setError} />
+
+              <dl className="grid gap-x-6 gap-y-3 rounded-2xl bg-slate-50/70 p-4 text-sm sm:grid-cols-2">
                 <div><dt className="text-xs text-slate-500">Cliente</dt><dd className="font-medium text-slate-800">{t.client_name ?? "Tarefa interna"}</dd></div>
-                <div><dt className="text-xs text-slate-500">Setor</dt><dd className="font-medium text-slate-800">{sector?.name ?? "—"}</dd></div>
-                <div><dt className="text-xs text-slate-500">Início</dt><dd className="text-slate-800">{t.start_date ? formatDate(t.start_date) : "—"}</dd></div>
                 <div><dt className="text-xs text-slate-500">Esforço estimado</dt><dd className="text-slate-800">{t.effort_hours != null ? `${String(t.effort_hours).replace(".", ",")} h` : "—"}</dd></div>
                 {d.stage_name && (
                   <div><dt className="text-xs text-slate-500">Etapa do onboarding</dt>
@@ -508,11 +520,10 @@ export function TaskDetail({ id, sectors, statuses, directory, me, onClose }: {
                 <div><dt className="text-xs text-slate-500">Criada por</dt><dd className="text-slate-800">{t.created_by_name ?? "—"} · {formatDateTime(t.created_at)}</dd></div>
                 {d.tags.length > 0 && (
                   <div className="sm:col-span-2"><dt className="text-xs text-slate-500">Etiquetas</dt>
-                    <dd className="mt-1 flex flex-wrap gap-1">{d.tags.map((g) => <span key={g} className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">{g}</span>)}</dd>
+                    <dd className="mt-1 flex flex-wrap gap-1">{d.tags.map((g) => <span key={g} className="rounded bg-white px-1.5 py-0.5 text-xs text-slate-600 ring-1 ring-slate-200">{g}</span>)}</dd>
                   </div>
                 )}
               </dl>
-              {t.description && <p className="whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3 text-sm text-slate-700">{t.description}</p>}
               <RecurrencePanel kind="tarefa" id={t.id} blocked={Boolean(t.archived_at)} permission="ops.tasks.create" />
 
               {d.demand && (
@@ -530,15 +541,18 @@ export function TaskDetail({ id, sectors, statuses, directory, me, onClose }: {
                   </ul>
                 </Section>
               )}
-              <ParentControl detail={d} />
               {!d.parent && <Subtasks detail={d} statuses={statuses} directory={directory} me={me} />}
+              <ParentControl detail={d} />
               <People detail={d} directory={directory} me={me} />
               <Dependencies detail={d} />
-              <Comments detail={d} directory={directory} me={me} />
               <Attachments detail={d} me={me} />
+            </div>
 
+            {/* Coluna da conversa: comentários e histórico (no celular, vem depois) */}
+            <div className="space-y-6 border-t border-slate-200 bg-slate-50/60 px-4 py-5 sm:px-6 lg:overflow-y-auto lg:border-l lg:border-t-0 lg:px-5" data-testid="ops-task-side">
+              <Comments detail={d} directory={directory} me={me} />
               <Section title="Histórico">
-                <ol className="space-y-2 border-l-2 border-slate-100 pl-4" data-testid="ops-task-history">
+                <ol className="space-y-2 border-l-2 border-slate-200 pl-4" data-testid="ops-task-history">
                   {d.activity.map((a) => (
                     <li key={a.id} className="text-sm">
                       <span className="font-medium text-slate-800">{ACTION_LABELS[a.action] ?? a.action}</span>
@@ -551,9 +565,9 @@ export function TaskDetail({ id, sectors, statuses, directory, me, onClose }: {
                 </ol>
               </Section>
               <p className="flex items-center gap-1 text-xs text-slate-400"><Paperclip className="size-3" aria-hidden /> Nada é apagado: comentários e anexos retirados ficam no histórico.</p>
-            </>
-          )}
-        </div>
+            </div>
+          </div>
+        )}
       </aside>
       {editing && d && (
         <div onMouseDown={(e) => e.stopPropagation()}>

@@ -62,6 +62,7 @@ check(true, "progresso 2 de 3 ao concluir");
 // arrastar: o último vai para o topo
 {
   const items = detail.getByTestId("ops-subtask-list").locator("[data-sortable-item]");
+  await items.last().scrollIntoViewIfNeeded(); // 62.1: na janela grande a lista pode ficar abaixo da área visível
   const handle = await items.last().getByRole("button", { name: /Arrastar subtarefa/ }).boundingBox();
   const target = await items.first().boundingBox();
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
