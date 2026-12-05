@@ -521,6 +521,31 @@ export function handleOpsTasks({ db, url, method, parse, rawBody, role, userId, 
     }
     return res(200, t.id);
   }
+  // Etapa 62.2: mudar um campo só (título, prazo, prioridade), com as mesmas checagens da gravação.
+  if (rpc("ops_task_patch")) {
+    const t = find(p.p_id);
+    if (!t) return bad("Tarefa não encontrada.");
+    const q = p.p ?? {};
+    const keys = Object.keys(q);
+    if (!keys.length) return bad("Nada para mudar.");
+    if (keys.some((k) => !["title", "due_date", "priority"].includes(k))) return bad("Este campo não se muda por aqui.");
+    if (!can("ops.tasks.edit")) return deny();
+    if (t.archived_at) return bad("Tarefa arquivada: desarquive para editar.");
+    if (!(t.people ?? []).some((x) => x.role === "principal")) return bad("Esta tarefa está sem responsável. Defina o responsável (em Pessoas) antes de editar.");
+    if (t.version !== p.p_version) return conflict();
+    if ("priority" in q && !["baixa", "media", "alta", "urgente"].includes(q.priority)) return bad("Prioridade inválida.");
+    if ("title" in q && String(q.title ?? "").trim().length < 3) return bad("Escreva o título (mínimo 3 letras).");
+    if ("due_date" in q && q.due_date && t.start_date && q.due_date < t.start_date) return bad("O prazo não pode ser antes do início.");
+    const fields = {};
+    if ("title" in q) fields.title = String(q.title).trim();
+    if ("priority" in q) fields.priority = q.priority;
+    if ("due_date" in q) fields.due_date = q.due_date || null;
+    const changed = Object.keys(fields).filter((k) => fields[k] !== t[k]);
+    Object.assign(t, fields, { version: t.version + 1, updated_at: new Date().toISOString() });
+    const map = { title: "titulo", priority: "prioridade", due_date: "prazo" };
+    if (changed.length) log(t, "tarefa.editada", {}, Object.fromEntries(changed.map((k) => [map[k], fields[k]])));
+    return res(200, t.id);
+  }
   if (rpc("ops_task_set_status")) {
     const t = find(p.p_id);
     if (!t) return bad("Tarefa não encontrada.");

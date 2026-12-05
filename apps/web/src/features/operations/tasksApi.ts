@@ -298,6 +298,17 @@ export function useSetTaskPeople() {
   });
 }
 
+/**
+ * Etapa 62.2: mudar UM campo (título, prazo ou prioridade) direto na linha. O banco lê a tarefa como está,
+ * troca só esse campo e usa a gravação de sempre (permissão, versão e histórico).
+ */
+export function usePatchTask() {
+  return useOpsMutation(async (v: { id: string; version: number; patch: { title?: string; due_date?: string; priority?: OpsPriority } }) => {
+    const { error } = await supabase.rpc("ops_task_patch", { p_id: v.id, p_version: v.version, p: v.patch });
+    if (error) throw new FriendlyError(ownDbError(error, "Não conseguimos salvar a mudança."));
+  });
+}
+
 /** T5.32: nova ordem das subtarefas de uma tarefa. */
 export function useReorderSubtasks() {
   return useOpsMutation(async (v: { parent: string; ids: string[] }) => {

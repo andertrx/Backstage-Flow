@@ -236,7 +236,7 @@ O projeto é construído em etapas. A documentação de cada etapa fica em [`doc
 - [Etapa 59 — Saldos acabando no Dashboard e pop-up de cobrança](docs/etapa-59-saldos-acabando/59-SALDOS-ACABANDO-E-POPUP-DE-COBRANCA.md) ✅ 04/12
 - [Etapa 60 — O aviso do CRM passa a contar como contato ("aviso do CRM")](docs/etapa-60-aviso-do-crm/60-AVISO-DO-CRM-CONTA-COMO-CONTATO.md) ✅ 04/12
 - [Etapa 61 — Registrar à mão um contato por fora do WhatsApp (ligação, reunião...)](docs/etapa-61-contato-por-fora/61-CONTATO-POR-FORA-DO-WHATSAPP.md) ✅ 04/12
-- [Etapa 62 — Central de Operações no estilo ClickUp (plano)](docs/etapa-62-tarefas-estilo-clickup/62.0-PLANO.md) · [62.1 — tela da tarefa](docs/etapa-62-tarefas-estilo-clickup/62.1-TELA-DA-TAREFA.md) ✅ 05/12 · 62.2 a 62.4 a seguir
+- [Etapa 62 — Central de Operações no estilo ClickUp (plano)](docs/etapa-62-tarefas-estilo-clickup/62.0-PLANO.md) · [62.1 — tela da tarefa](docs/etapa-62-tarefas-estilo-clickup/62.1-TELA-DA-TAREFA.md) ✅ · [62.2 — subtarefas](docs/etapa-62-tarefas-estilo-clickup/62.2-SUBTAREFAS.md) ✅ 05/12 · 62.3 e 62.4 a seguir
 - [Desativado sai de todas as telas do dia a dia (Monitoramento, Sincronização, Campanhas, Relatórios, Meta/Google Ads)](docs/CLIENTE-DESATIVADO.md#desativado-sai-de-todas-as-telas-do-dia-a-dia-30112026) ✅ 30/11
 
 ## Estrutura
