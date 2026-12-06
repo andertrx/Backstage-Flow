@@ -1,4 +1,4 @@
-import { originLabel } from "./origin.ts";
+import { originLabel } from "../origin.ts";
 import { OPS_PERSON_ROLE_LABELS, OPS_VISIBILITY_LABELS, opsIsClosed, opsToday } from "@backstage/shared";
 import { Archive, ArchiveRestore, AtSign, CornerDownRight, CornerUpLeft, FileText, Link2, Paperclip, Pencil, Trash2, Upload, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -9,7 +9,7 @@ import { Select, Textarea } from "@/components/ui/field.tsx";
 import { cn } from "@/lib/cn.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { formatDateTime } from "@/lib/format.ts";
-import type { OpsSector } from "./api.ts";
+import type { OpsSector } from "../api.ts";
 import { ACTION_LABELS, activityText } from "./activity.ts";
 import { useOpenTask } from "./tasksContext.tsx";
 import { RecurrencePanel } from "./Recurrence.tsx";

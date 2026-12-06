@@ -13,15 +13,15 @@ import { usePersistentState } from "@/lib/usePersistentState.ts";
 import { useSearchParamsUpdater } from "@/lib/useSearchParamsUpdater.ts";
 import { useMyOpsPermissions } from "../api.ts";
 import { LeadStagesSettings, LossReasonsSettings } from "./CommercialSettings.tsx";
-import { SavedViews } from "../SavedViews.tsx";
+import { SavedViews } from "../tarefas/SavedViews.tsx";
 import { type OpsLeadCard, useLeadBoard, useLeadStages, useLossReasons, useMoveLead } from "./commercialApi.ts";
-import { DndBoard } from "../KanbanBoard.tsx";
+import { DndBoard } from "../tarefas/KanbanBoard.tsx";
 import { LeadDrawer, LeadFormModal, LossModal } from "./Leads.tsx";
 import { OpsModuleHeader } from "../OpsHeader.tsx";
 import { RequireOps } from "../OpsLayout.tsx";
-import { Avatar, PriorityBadge } from "../TaskBits.tsx";
-import { type TaskView, ViewToggle } from "../TasksPage.tsx";
-import { useTasksContext } from "../tasksContext.tsx";
+import { Avatar, PriorityBadge } from "../tarefas/TaskBits.tsx";
+import { type TaskView, ViewToggle } from "../tarefas/TasksPage.tsx";
+import { useTasksContext } from "../tarefas/tasksContext.tsx";
 import { ListSkeleton } from "@/components/ui/skeleton.tsx";
 
 const totalsText = (items: OpsLeadCard[]) =>

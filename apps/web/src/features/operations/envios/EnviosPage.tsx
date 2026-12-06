@@ -28,7 +28,7 @@ import { usePausarEnvio, useWaAutomaticos } from "../whatsapp/waDisparosApi.ts";
 import { GrupoDoClienteAcoes, LigarGrupoModal } from "../whatsapp/WaGrupoLigar.tsx";
 import { WaGruposCard } from "../whatsapp/WaGruposCard.tsx";
 import { WhatsAppPreview } from "../whatsapp/WhatsAppPreview.tsx";
-import { type TasksContext, useTasksContext } from "../tasksContext.tsx";
+import { type TasksContext, useTasksContext } from "../tarefas/tasksContext.tsx";
 import { ListSkeleton } from "@/components/ui/skeleton.tsx";
 import { confirmar } from "@/lib/confirmStore.ts";
 import { toast } from "@/lib/toastStore.ts";

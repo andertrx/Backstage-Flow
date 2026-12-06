@@ -13,14 +13,14 @@ import { usePersistentState } from "@/lib/usePersistentState.ts";
 import { useSearchParamsUpdater } from "@/lib/useSearchParamsUpdater.ts";
 import { ClientOpsDrawer, ProgressBar, StagePill, StartClientModal } from "./ClientOps.tsx";
 import { OPS_ONB_CONTACT_LABELS, type OpsBoardClient, useMoveClientStage, useOpsClientBoard, useOpsClientStages } from "./clientsApi.ts";
-import { DndBoard } from "./KanbanBoard.tsx";
-import { useMyOpsPermissions } from "./api.ts";
-import { RequireOps, tabAllowed } from "./OpsLayout.tsx";
+import { DndBoard } from "../tarefas/KanbanBoard.tsx";
+import { useMyOpsPermissions } from "../api.ts";
+import { RequireOps, tabAllowed } from "../OpsLayout.tsx";
 import { NewClientModal } from "./OnboardingFicha.tsx";
 import { isOnboardingStage, MeetingSeal, OnboardingMeetingActions } from "./OnboardingMeeting.tsx";
-import { QueuesPage } from "./QueuesPage.tsx";
-import { type TaskView, ViewToggle } from "./TasksPage.tsx";
-import { TaskDetailHost, type TasksContext, useTasksContext } from "./tasksContext.tsx";
+import { QueuesPage } from "../tarefas/QueuesPage.tsx";
+import { type TaskView, ViewToggle } from "../tarefas/TasksPage.tsx";
+import { TaskDetailHost, type TasksContext, useTasksContext } from "../tarefas/tasksContext.tsx";
 import { ListSkeleton } from "@/components/ui/skeleton.tsx";
 
 /** Etapa 51.2/52: seta no canto do cartão que abre o menu "Mover para…" (mesmas regras do arrastar). */

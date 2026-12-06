@@ -2,7 +2,7 @@ import { opsCan } from "@backstage/shared";
 import { useCallback } from "react";
 import { useAuth } from "@/features/auth/AuthProvider.tsx";
 import { useSearchParamsUpdater } from "@/lib/useSearchParamsUpdater.ts";
-import { useMyOpsPermissions, useOpsSectors } from "./api.ts";
+import { useMyOpsPermissions, useOpsSectors } from "../api.ts";
 import { TaskDetail } from "./TaskDetail.tsx";
 import { useOpsDirectory, useOpsStatuses } from "./tasksApi.ts";
 

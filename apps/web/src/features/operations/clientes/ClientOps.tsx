@@ -1,4 +1,4 @@
-import { originLabel } from "./origin.ts";
+import { originLabel } from "../origin.ts";
 import { opsProgress, opsToday } from "@backstage/shared";
 import { FileText, History, Megaphone, NotebookPen, Plus, Trash2, UserRoundCheck, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useMemo, useState } from "react";
@@ -10,16 +10,16 @@ import { Modal } from "@/components/ui/modal.tsx";
 import { cn } from "@/lib/cn.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { formatDate, formatDateTime } from "@/lib/format.ts";
-import { ACTION_LABELS, activityText } from "./activity.ts";
+import { ACTION_LABELS, activityText } from "../tarefas/activity.ts";
 import {
   type OpsClientDetail, type OpsClientStage, useAddClientNote, useMoveClientStage, useOpsActivityTypes, useOpsClient, useOpsClientStages,
   useRemoveClientNote, useSetClientAm, useStartClient,
 } from "./clientsApi.ts";
-import { DemandReleaseModal } from "./DemandReleaseModal.tsx";
+import { DemandReleaseModal } from "../tarefas/DemandReleaseModal.tsx";
 import { ClientOnboardingPanel } from "./OnboardingFicha.tsx";
-import { TaskTable } from "./TasksPage.tsx";
-import { OPS_FILE_ACCEPT, openAttachment, useOpsTasks } from "./tasksApi.ts";
-import { TaskDetailHost, type TasksContext, useOpenTask, useTasksContext } from "./tasksContext.tsx";
+import { TaskTable } from "../tarefas/TasksPage.tsx";
+import { OPS_FILE_ACCEPT, openAttachment, useOpsTasks } from "../tarefas/tasksApi.ts";
+import { TaskDetailHost, type TasksContext, useOpenTask, useTasksContext } from "../tarefas/tasksContext.tsx";
 
 export function StagePill({ stage }: { stage: OpsClientStage | undefined }) {
   if (!stage) return null;

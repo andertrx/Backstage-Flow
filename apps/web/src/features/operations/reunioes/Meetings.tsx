@@ -14,14 +14,14 @@ import { StatusBadge, type StatusTone } from "@/components/ui/status-badge.tsx";
 import { cn } from "@/lib/cn.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { formatDate, formatDateTime } from "@/lib/format.ts";
-import { ACTION_LABELS, activityText } from "../activity.ts";
+import { ACTION_LABELS, activityText } from "../tarefas/activity.ts";
 import { buildIcs, type CalendarEvent, googleCalendarUrl } from "./calendarLinks.ts";
 import {
   type OpsMeetingCategory, type OpsMeetingDetail, type OpsMeetingInput, type OpsMeetingItem, useAddMeetingItem, useCancelMeeting, useItemToTask,
   useMeeting, useMeetingCategories, useRecordMeeting, useRemoveMeetingItem, useSaveMeeting,
 } from "./meetingsApi.ts";
-import { RecurrencePanel } from "../Recurrence.tsx";
-import type { TasksContext } from "../tasksContext.tsx";
+import { RecurrencePanel } from "../tarefas/Recurrence.tsx";
+import type { TasksContext } from "../tarefas/tasksContext.tsx";
 
 const STATUS_TONE: Record<OpsMeetingStatus, StatusTone> = { agendada: "info", realizada: "success", cancelada: "neutral" };
 

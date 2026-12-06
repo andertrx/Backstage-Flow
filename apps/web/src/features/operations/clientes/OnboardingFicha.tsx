@@ -14,7 +14,7 @@ import {
   OPS_ONB_CONTACT_KINDS, OPS_ONB_CONTACT_LABELS, type OpsClientDataInput, type OpsClientDetail, type OpsOnbContactKind,
   useAddOnbContact, useCreateStartClient, useOpsClientData, useOpsClientStages, useRemoveOnbContact, useSaveClientData, useSaveOnbNotes,
 } from "./clientsApi.ts";
-import type { TasksContext } from "./tasksContext.tsx";
+import type { TasksContext } from "../tarefas/tasksContext.tsx";
 
 // ---------------------------------------------------------------------------
 // Etapa 51.1 — Ficha do cliente no Onboarding: dados do cliente, o que veio do

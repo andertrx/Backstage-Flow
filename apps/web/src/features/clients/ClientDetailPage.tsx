@@ -21,7 +21,7 @@ import { ClientFormModal } from "./ClientFormModal.tsx";
 import { ClientStatusBadge } from "./StatusBadge.tsx";
 import { timezoneLabel } from "./timezones.ts";
 import { useMyOpsPermissions } from "@/features/operations/api.ts";
-import { ClientOpsTab } from "@/features/operations/ClientOps.tsx";
+import { ClientOpsTab } from "@/features/operations/clientes/ClientOps.tsx";
 import { ClienteGrupoSecao } from "@/features/operations/whatsapp/WaGrupoLigar.tsx";
 import { ClientMeetingsList } from "@/features/operations/reunioes/MeetingsPage.tsx";
 import { ClientMonitorCard } from "@/features/monitoring/overview.tsx";

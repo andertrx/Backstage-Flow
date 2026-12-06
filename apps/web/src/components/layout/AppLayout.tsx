@@ -12,7 +12,7 @@ import { useMonitorNotifications } from "@/features/monitoring/notifyApi.ts";
 import { useUnreadNotifications } from "@/features/operations/notificacoes/notificationsApi.ts";
 import { useMyOpsPermissions } from "@/features/operations/api.ts";
 import { MonitorBell } from "@/features/monitoring/MonitorBell.tsx";
-import { DueTasksReminder } from "@/features/operations/DueTasksReminder.tsx";
+import { DueTasksReminder } from "@/features/operations/tarefas/DueTasksReminder.tsx";
 import { EnvioApprovalReminder } from "@/features/operations/envios/EnvioApproval.tsx";
 import { NotificationBell } from "@/features/operations/notificacoes/NotificationBell.tsx";
 import { useAuth } from "@/features/auth/AuthProvider.tsx";

@@ -1,6 +1,6 @@
 import { OPS_DEFAULT_PERMISSIONS, OPS_PERMISSION_LABELS, OPS_PERMISSIONS, OPS_ROLE_TEMPLATES, type Role } from "@backstage/shared";
 import { Field, Input, Select } from "@/components/ui/field.tsx";
-import type { OpsSector, OpsTeamMember } from "./api.ts";
+import type { OpsSector, OpsTeamMember } from "../api.ts";
 
 export interface MemberDraft {
   /** "" = não participa da Central. */

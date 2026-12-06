@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Input, Select } from "@/components/ui/field.tsx";
 import { errorMessage } from "@/lib/errors.ts";
-import { useDeleteView, useSaveView, useSavedViews } from "./dashboardApi.ts";
+import { useDeleteView, useSaveView, useSavedViews } from "../dashboardApi.ts";
 
 const stable = (f: OpsViewFilters) => JSON.stringify(Object.keys(f).sort().map((k) => [k, f[k]]));
 const sameFilters = (a: OpsViewFilters, b: OpsViewFilters) => stable(a) === stable(b);

@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button.tsx";
 import { Field, Input, Select, Textarea } from "@/components/ui/field.tsx";
 import { SortableList } from "@/components/ui/sortable-list.tsx";
 import { Modal } from "@/components/ui/modal.tsx";
-import { ConfigExcluir } from "./ConfigExcluir.tsx";
-import { splitActive } from "./configOptionsApi.ts";
+import { ConfigExcluir } from "../configuracao/ConfigExcluir.tsx";
+import { splitActive } from "../configuracao/configOptionsApi.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { type OpsOnboardingTemplate, useOnboardingTemplates, useReorderOnboardingTemplates, useSaveOnboardingTemplate, useSetOnboardingTemplateActive } from "./onboardingTemplatesApi.ts";
-import { useOpsSectors } from "./api.ts";
+import { useOpsSectors } from "../api.ts";
 
 function TemplateModal({ template, onClose }: { template: OpsOnboardingTemplate | null; onClose: () => void }) {
   const sectors = useOpsSectors();

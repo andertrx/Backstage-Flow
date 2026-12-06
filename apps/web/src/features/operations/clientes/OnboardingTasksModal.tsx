@@ -9,8 +9,8 @@ import { cn } from "@/lib/cn.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import type { OpsBoardClient } from "./clientsApi.ts";
 import { type OpsOnboardingTemplate, useOnboardingTemplates } from "./onboardingTemplatesApi.ts";
-import { type OpsTaskInput, useSaveTask } from "./tasksApi.ts";
-import type { TasksContext } from "./tasksContext.tsx";
+import { type OpsTaskInput, useSaveTask } from "../tarefas/tasksApi.ts";
+import type { TasksContext } from "../tarefas/tasksContext.tsx";
 
 /** Quem recebe a tarefa dentro do setor: todo mundo do setor, ou uma pessoa. */
 type Mode = "setor" | "pessoa";

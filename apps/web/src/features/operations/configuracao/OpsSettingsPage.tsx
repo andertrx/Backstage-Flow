@@ -2,14 +2,14 @@ import { Building2, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn.ts";
 import { useSearchParamsUpdater } from "@/lib/useSearchParamsUpdater.ts";
-import { RequireOps } from "./OpsLayout.tsx";
+import { RequireOps } from "../OpsLayout.tsx";
 import { TeamPage } from "./TeamPage.tsx";
 import { SectorsSettingsPage } from "./SectorsSettingsPage.tsx";
 import { StatusSettings } from "./StatusSettings.tsx";
 import { Link } from "react-router";
 import { Alert } from "@/components/ui/alert.tsx";
-import { MeetingCategoriesSettings } from "./reunioes/MeetingSettings.tsx";
-import { OnboardingTemplatesSettings } from "./OnboardingTemplatesSettings.tsx";
+import { MeetingCategoriesSettings } from "../reunioes/MeetingSettings.tsx";
+import { OnboardingTemplatesSettings } from "../clientes/OnboardingTemplatesSettings.tsx";
 import { SectionIndex } from "@/components/ui/section.tsx";
 import { ActivityTypesSettings, ClientStagesSettings, QueueSettings } from "./FlowSettings.tsx";
 

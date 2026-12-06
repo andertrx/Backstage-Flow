@@ -3,7 +3,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { Alert } from "@/components/ui/alert.tsx";
 import { cn } from "@/lib/cn.ts";
 import { errorMessage } from "@/lib/errors.ts";
-import type { OpsSector } from "./api.ts";
+import type { OpsSector } from "../api.ts";
 import { TaskCard } from "./TaskBits.tsx";
 import { type OpsStatus, type OpsTaskRow, useSetTaskStatus } from "./tasksApi.ts";
 

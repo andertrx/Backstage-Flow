@@ -10,8 +10,8 @@ import { cn } from "@/lib/cn.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { type OpsDashboard, type OpsDashboardFilters, type OpsDashboardTaskRef, useOpsDashboard } from "./dashboardApi.ts";
 import { RequireOps } from "./OpsLayout.tsx";
-import { SavedViews } from "./SavedViews.tsx";
-import { TaskDetailHost, useOpenTask, useTasksContext } from "./tasksContext.tsx";
+import { SavedViews } from "./tarefas/SavedViews.tsx";
+import { TaskDetailHost, useOpenTask, useTasksContext } from "./tarefas/tasksContext.tsx";
 import { ListSkeleton } from "@/components/ui/skeleton.tsx";
 
 const VIEW_KEYS = ["sector_id", "client_id", "person_id", "period"] as const;

@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn.ts";
 import { ConfigExcluir } from "./ConfigExcluir.tsx";
 import { splitActive } from "./configOptionsApi.ts";
 import { errorMessage } from "@/lib/errors.ts";
-import { type OpsStatus, useOpsStatuses, useReorderStatuses, useSaveStatus, useSetStatusActive } from "./tasksApi.ts";
+import { type OpsStatus, useOpsStatuses, useReorderStatuses, useSaveStatus, useSetStatusActive } from "../tarefas/tasksApi.ts";
 
 function StatusModal({ status, onClose }: { status: OpsStatus | null; onClose: () => void }) {
   const [name, setName] = useState(status?.name ?? "");

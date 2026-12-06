@@ -14,9 +14,9 @@ import { errorMessage } from "@/lib/errors.ts";
 import {
   type OpsActivityType, type OpsClientStage, type OpsQueueColumn, useOpsActivityTypes, useOpsClientStages, useOpsQueueColumns, useReorderClientStages,
   useReorderQueueColumns, useSaveActivityType, useSaveClientStage, useSaveQueueColumn, useSetClientStageActive, useSetQueueColumnActive,
-} from "./clientsApi.ts";
-import { useOpsSectors } from "./api.ts";
-import { useOpsStatuses } from "./tasksApi.ts";
+} from "../clientes/clientsApi.ts";
+import { useOpsSectors } from "../api.ts";
+import { useOpsStatuses } from "../tarefas/tasksApi.ts";
 
 function ColorPicker({ value, onChange, label }: { value: string; onChange: (c: string) => void; label: string }) {
   return (

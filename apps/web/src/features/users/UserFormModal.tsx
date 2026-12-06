@@ -8,7 +8,7 @@ import type { Profile } from "@/features/auth/types.ts";
 import { validateNewPassword } from "@/features/auth/password.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { useOpsSectors, useOpsTeam, useSaveMember } from "@/features/operations/api.ts";
-import { type MemberDraft, memberDraftFrom, MemberFields } from "@/features/operations/MemberFields.tsx";
+import { type MemberDraft, memberDraftFrom, MemberFields } from "@/features/operations/configuracao/MemberFields.tsx";
 import { useAdminUsers } from "./api.ts";
 
 interface Props {

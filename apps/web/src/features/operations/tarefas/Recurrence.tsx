@@ -11,8 +11,8 @@ import { Modal } from "@/components/ui/modal.tsx";
 import { cn } from "@/lib/cn.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { formatDate } from "@/lib/format.ts";
-import { useMyOpsPermissions } from "./api.ts";
-import { useRecurrence, useSaveRecurrence, useStopRecurrence } from "./notificacoes/notificationsApi.ts";
+import { useMyOpsPermissions } from "../api.ts";
+import { useRecurrence, useSaveRecurrence, useStopRecurrence } from "../notificacoes/notificationsApi.ts";
 
 type Kind = "tarefa" | "reuniao";
 

@@ -18,8 +18,8 @@ import {
   type OpsLeadDetail, type OpsLeadEvent, type OpsLeadInput, type OpsLeadStage, type OpsLossReason, parseMoneyInput, useAddLeadNote, useArchiveLead, useDeleteLead,
   useConvertLead, useLead, useLeadDuplicates, useLeadStages, useLossReasons, useMoveLead, useSaveLead,
 } from "./commercialApi.ts";
-import { DeleteCardButton } from "../DeleteCardButton.tsx";
-import type { TasksContext } from "../tasksContext.tsx";
+import { DeleteCardButton } from "../tarefas/DeleteCardButton.tsx";
+import type { TasksContext } from "../tarefas/tasksContext.tsx";
 
 const EMPTY: OpsLeadInput = {
   company_name: "", contact_name: "", phone: "", email: "", cnpj: "", segment: "", city: "", state: "", origin: "", service_interest: "",

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Field, Input, Select, Textarea } from "@/components/ui/field.tsx";
 import { Modal } from "@/components/ui/modal.tsx";
 import { errorMessage } from "@/lib/errors.ts";
-import { type OpsDemandItem, useOpsClientStages, useReleaseDemand } from "./clientsApi.ts";
+import { type OpsDemandItem, useOpsClientStages, useReleaseDemand } from "../clientes/clientsApi.ts";
 import { OPS_FILE_ACCEPT } from "./tasksApi.ts";
 import type { TasksContext } from "./tasksContext.tsx";
 

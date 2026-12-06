@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { OpsPriority } from "@backstage/shared";
 import { FriendlyError, friendlyDbError } from "@/lib/errors.ts";
 import { supabase } from "@/lib/supabase.ts";
-import { ownDbError } from "./api.ts";
+import { ownDbError } from "../api.ts";
 
 // ---------------------------------------------------------------------------
 // Etapa 50.1 — tarefas padrão do onboarding (cadastro em Configurações; uso no cartão do cliente).

@@ -9,8 +9,8 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field.tsx";
 import { Modal } from "@/components/ui/modal.tsx";
 import { errorMessage } from "@/lib/errors.ts";
 import { toast } from "@/lib/toastStore.ts";
-import type { OpsSector } from "./api.ts";
-import { useOpsClientStages } from "./clientsApi.ts";
+import type { OpsSector } from "../api.ts";
+import { useOpsClientStages } from "../clientes/clientsApi.ts";
 import {
   type OpsDirectory, type OpsPeopleInput, type OpsStatus, type OpsTaskDetail, type OpsTaskInput, type OpsTaskPerson, useSaveTask,
 } from "./tasksApi.ts";

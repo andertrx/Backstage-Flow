@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FriendlyError } from "@/lib/errors.ts";
 import { supabase } from "@/lib/supabase.ts";
-import { ownDbError } from "./api.ts";
+import { ownDbError } from "../api.ts";
 
 /**
  * Configurações da Central: excluir uma opção que ninguém usa e ordenar arrastando (só administrador, o banco confere).

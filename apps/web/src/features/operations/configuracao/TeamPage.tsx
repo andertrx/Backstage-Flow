@@ -9,10 +9,10 @@ import { Input, Select } from "@/components/ui/field.tsx";
 import { Modal } from "@/components/ui/modal.tsx";
 import { errorMessage } from "@/lib/errors.ts";
 import { formatDate } from "@/lib/format.ts";
-import { type OpsSector, type OpsTeamMember, useMyOpsPermissions, useOpsSectors, useOpsTeam, useSaveMember } from "./api.ts";
+import { type OpsSector, type OpsTeamMember, useMyOpsPermissions, useOpsSectors, useOpsTeam, useSaveMember } from "../api.ts";
 import { type MemberDraft, memberDraftFrom, MemberFields } from "./MemberFields.tsx";
-import { OpsModuleHeader } from "./OpsHeader.tsx";
-import { type OpsTeamCount, useOpsTeamCounts } from "./tasksApi.ts";
+import { OpsModuleHeader } from "../OpsHeader.tsx";
+import { type OpsTeamCount, useOpsTeamCounts } from "../tarefas/tasksApi.ts";
 import { TableSkeleton } from "@/components/ui/skeleton.tsx";
 
 export function SectorChip({ sector, muted }: { sector: OpsSector | undefined; muted?: boolean }) {

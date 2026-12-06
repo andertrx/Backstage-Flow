@@ -13,12 +13,12 @@ import { formatDate } from "@/lib/format.ts";
 import { useDebouncedValue } from "@/lib/useDebouncedValue.ts";
 import { usePersistentState } from "@/lib/usePersistentState.ts";
 import { useSearchParamsUpdater } from "@/lib/useSearchParamsUpdater.ts";
-import { SavedViews } from "../SavedViews.tsx";
+import { SavedViews } from "../tarefas/SavedViews.tsx";
 import { MeetingDrawer, MeetingFormModal, MeetingStatusBadge, meetingWhen } from "./Meetings.tsx";
 import { type OpsMeetingFilters, type OpsMeetingRow, useMeetingCategories, useMeetingList } from "./meetingsApi.ts";
 import { OpsModuleHeader } from "../OpsHeader.tsx";
 import { RequireOps } from "../OpsLayout.tsx";
-import { useTasksContext } from "../tasksContext.tsx";
+import { useTasksContext } from "../tarefas/tasksContext.tsx";
 import { ListSkeleton } from "@/components/ui/skeleton.tsx";
 
 export function useOpenMeeting() {

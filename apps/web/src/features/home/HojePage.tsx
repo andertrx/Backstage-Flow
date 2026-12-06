@@ -17,7 +17,7 @@ import { missingReason, pickCurrency } from "@/features/dashboard/summary.ts";
 import { useAccountHealth } from "@/features/health/api.ts";
 import { useMonitorSummary } from "@/features/monitoring/overviewApi.ts";
 import { useOpsDashboard } from "@/features/operations/dashboardApi.ts";
-import { useDueReminder } from "@/features/operations/dueReminderApi.ts";
+import { useDueReminder } from "@/features/operations/tarefas/dueReminderApi.ts";
 import { useEnviosPendentes } from "@/features/operations/envios/enviosApi.ts";
 import { useMyOpsPermissions } from "@/features/operations/api.ts";
 import { cn } from "@/lib/cn.ts";

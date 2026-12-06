@@ -4,7 +4,7 @@ import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 
 import { Button } from "@/components/ui/button.tsx";
 import { cn } from "@/lib/cn.ts";
 import { errorMessage } from "@/lib/errors.ts";
-import type { OpsSector } from "./api.ts";
+import type { OpsSector } from "../api.ts";
 import { PeopleStack } from "./TaskBits.tsx";
 import { type OpsStatus, type OpsTaskDetail, type OpsTaskInput, useSaveTask, useSetTaskStatus } from "./tasksApi.ts";
 

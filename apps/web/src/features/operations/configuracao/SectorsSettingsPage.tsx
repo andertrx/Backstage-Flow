@@ -11,8 +11,8 @@ import { cn } from "@/lib/cn.ts";
 import { ConfigExcluir } from "./ConfigExcluir.tsx";
 import { splitActive } from "./configOptionsApi.ts";
 import { errorMessage } from "@/lib/errors.ts";
-import { OpsModuleHeader } from "./OpsHeader.tsx";
-import { type OpsSector, useOpsSectors, useOpsTeam, useReorderSectors, useSaveSector, useSetSectorStatus } from "./api.ts";
+import { OpsModuleHeader } from "../OpsHeader.tsx";
+import { type OpsSector, useOpsSectors, useOpsTeam, useReorderSectors, useSaveSector, useSetSectorStatus } from "../api.ts";
 
 function SectorModal({ sector, onClose }: { sector: OpsSector | null; onClose: () => void }) {
   const [name, setName] = useState(sector?.name ?? "");

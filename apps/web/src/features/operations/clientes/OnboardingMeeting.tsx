@@ -7,11 +7,11 @@ import { Modal } from "@/components/ui/modal.tsx";
 import { cn } from "@/lib/cn.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { type OpsBoardClient, useLinkClientMeeting, useReplaceClientMeeting, useUnlinkClientMeeting } from "./clientsApi.ts";
-import { MeetingFormModal, meetingWhen, RecordModal } from "./reunioes/Meetings.tsx";
-import { useMeeting, useMeetingCategories, useMeetingList } from "./reunioes/meetingsApi.ts";
+import { MeetingFormModal, meetingWhen, RecordModal } from "../reunioes/Meetings.tsx";
+import { useMeeting, useMeetingCategories, useMeetingList } from "../reunioes/meetingsApi.ts";
 import { OnboardingTasksModal } from "./OnboardingTasksModal.tsx";
-import { TaskFormModal } from "./TaskFormModal.tsx";
-import { type TasksContext, useOpenTask } from "./tasksContext.tsx";
+import { TaskFormModal } from "../tarefas/TaskFormModal.tsx";
+import { type TasksContext, useOpenTask } from "../tarefas/tasksContext.tsx";
 
 /**
  * Etapa 47.2: Pendente → Agendado exige reunião agendada; Agendado → Realizado exige reunião realizada.
