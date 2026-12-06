@@ -75,6 +75,19 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium-1194/chrome-linux/chrome node e2e/balanc
   - `tracking.mjs` pode falhar entre 00h00 e 00h20 UTC;
   - `health.mjs` falhou uma vez e passou ao repetir.
 
+## 4.1 Onde fica cada coisa na Central de Operações (desde 06/12/2026, Etapa 64 R7)
+`apps/web/src/features/operations/` foi dividida em subpastas por assunto (antes eram 71 arquivos soltos):
+- `tarefas/` — lista, Kanban, Minhas tarefas, filas, detalhe da tarefa, subtarefas, checklist, recorrência, visões salvas, arquivadas, lembrete de vencidas (`tasksApi.ts`, `tasksContext.tsx`, `activity.ts`).
+- `clientes/` — clientes no fluxo, ficha e reunião de onboarding, modelos de onboarding (`clientsApi.ts`).
+- `comercial/` — leads, funil e configurações do Comercial (`commercialApi.ts`).
+- `reunioes/` — reuniões, categorias, links de calendário (`meetingsApi.ts`, `calendarLinks.ts`).
+- `envios/` — envios semanais e aprovação (`enviosApi.ts`).
+- `whatsapp/` — grupos ligados, disparos, pré-visualização (`waGruposApi.ts`, `waGruposLogic.ts`).
+- `notificacoes/` — sino, página de notificações, aparelhos de push.
+- `configuracao/` — configurações da Central: fluxo, setores, status, equipe, campos de membro.
+- raiz — o que é comum: `OpsLayout`, `OpsHeader`, `OpsSearch`, `OpsShortcut`, o painel (`DashboardPage`, `dashboardApi`), `api.ts`, `origin.ts`.
+Para mover arquivos e acertar os imports de uma vez: `node scripts/mover-arquivos.mjs mapa.json [--simular]`.
+
 ## 5. Edge Functions (servidor)
 - O código fica em `supabase/functions/<nome>/index.ts`, com partes comuns em `_shared/`.
 - **Testes:** `npm run test:functions`. **Tipos:** `npm run check:functions`.
