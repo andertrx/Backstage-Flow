@@ -237,4 +237,21 @@ const section = (page, name) => page.getByRole("region", { name: `Conta ${name}`
   check(errors.length === 0, "operador sem erros");
   await browser.close();
 }
+// Etapa 64, R8: um dia com entrega e sem o detalhe das ações (2 de 3 dias = menos de 90%) esconde a tabela e explica, sem inventar número
+{
+  const { browser, page, errors } = await launch();
+  const db = await mockSupabase(page, { role: "admin" });
+  seed(db);
+  const base = db.metrics.find((x) => x.level === "account" && x.ad_account_id === META);
+  db.metrics.push({ ...base, date: day(-3), spend_micros: 10 * M, impressions: 1000, clicks: 30, link_clicks: 20, leads: 1, messages: null, raw_actions: null });
+  await login(page, `/clientes/${EXC}/dashboard`);
+  await page.getByTestId("report-account").first().waitFor();
+  const meta = section(page, "Excalibur Meta");
+  await meta.getByTestId("report-actions-parcial").waitFor();
+  check(await meta.getByTestId("report-actions").count() === 0, "detalhe parcial: tabela de ações escondida");
+  check(clean(await meta.getByTestId("report-actions-parcial").innerText()).includes("guardado em 2 de 3 dias com entrega"), "detalhe parcial: aviso explica a cobertura");
+  check(await section(page, "Excalibur Google").getByTestId("report-actions-parcial").count() === 0, "Google não mostra o aviso do Meta");
+  check(errors.length === 0, `detalhe parcial sem erros (${errors.join(" | ")})`);
+  await browser.close();
+}
 console.log("Dashboard do cliente: tudo certo.");

@@ -301,6 +301,12 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
       const sum = (list, k) => (list.every((r) => r[k] == null) ? null : list.reduce((t, r) => t + (r[k] ?? 0), 0));
       const KEYS = ["spend_micros", "impressions", "clicks", "link_clicks", "leads", "messages", "conversions", "conversion_value_micros", "video_views"];
       const inRange = (m, from, to) => m.date >= from && m.date <= to;
+      // Mesma regra do banco (Etapa 64, R8): o detalhe das ações só vale se existe em pelo menos 90% dos dias com entrega.
+      const coverage = (list) => {
+        const withDays = new Set(list.filter((m) => m.raw_actions).map((m) => m.date)).size;
+        const deliveryDays = new Set(list.filter((m) => (m.impressions ?? 0) > 0).map((m) => m.date)).size;
+        return { withDays, deliveryDays, ok: withDays >= Math.ceil(0.9 * deliveryDays) };
+      };
       if (fn === "client_report_accounts") {
         const days = Math.round((Date.parse(p.p_to) - Date.parse(p.p_from)) / 86_400_000) + 1;
         const shift = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -312,8 +318,9 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
           if (!list.length) return null;
           const r = reach(a, from, to);
           const withActions = list.filter((m) => m.raw_actions);
+          const cov = coverage(list);
           return { ...Object.fromEntries(KEYS.map((k) => [k, sum(list, k)])), days: list.length, reach: r?.reach ?? null, frequency: r?.frequency ?? null,
-            actions: withActions.length ? sumActions(withActions) : {} };
+            actions: cov.ok ? (withActions.length ? sumActions(withActions) : {}) : null, actions_days: cov.withDays, delivery_days: cov.deliveryDays };
         };
         const out = accts.map((a) => ({
           ad_account_id: a.id, platform_id: a.platform_id, name: a.name, external_id: a.external_id, currency: a.currency,
@@ -335,7 +342,7 @@ export function createMockBackend(db, { role = "admin", password = null, userId 
           const c = db.campaigns.find((x) => x.id === cid);
           const withActions = list.filter((m) => m.raw_actions);
           return { campaign_id: cid, ad_account_id: c.ad_account_id, name: c.name, status: c.status, objective: c.objective,
-            ...Object.fromEntries(KEYS.slice(0, 8).map((k) => [k, sum(list, k)])), actions: withActions.length ? sumActions(withActions) : null };
+            ...Object.fromEntries(KEYS.slice(0, 8).map((k) => [k, sum(list, k)])), actions: withActions.length && coverage(list).ok ? sumActions(withActions) : null };
         }).filter((r) => r.spend_micros > 0 || r.leads > 0 || r.messages > 0 || r.conversions > 0)
           .sort((x, y) => (y.spend_micros ?? 0) - (x.spend_micros ?? 0)).slice(0, 200);
         return out;

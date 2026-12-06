@@ -191,9 +191,10 @@ export function supabaseSyncStore(db: SupabaseClient): SyncStore {
         messages: m.messages,
         conversions: m.conversions,
         conversion_value_micros: m.conversionValueMicros,
-        // Auditoria de desempenho (B): o JSON bruto das ações ocupava ~60% do histórico e deixou de ser gravado. Atenção: o Relatório do cliente e o portal
-        // leem esse campo (client_report_*, soma por tipo de ação); nos meses sem ele a tabela "Ações" some, sem inventar número. Não apagar os meses antigos.
-        raw_actions: null,
+        // O detalhe das ações por tipo (JSON bruto) só é lido pelo Relatório do cliente e pelo portal, nos níveis conta e campanha.
+        // Auditoria de desempenho (B) parou de gravar em todos os níveis (~60% do histórico) e o relatório ficou sem o resultado principal
+        // dos clientes que usam uma ação; R8 volta a gravar só aqui (~3 MB/mês). Anúncio e grupo não são lidos por nenhuma tela.
+        raw_actions: m.level === "account" || m.level === "campaign" ? m.rawActions : null,
       }));
       let total = 0;
       for (const part of chunks(payload, 5000)) {

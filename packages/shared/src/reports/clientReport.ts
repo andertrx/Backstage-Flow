@@ -22,6 +22,9 @@ export interface ReportTotals {
   frequency: number | null;
   /** Ações do Meta somadas no período: {"tipo": total}. Vazio/null no Google. */
   actions: Record<string, number> | null;
+  /** Dias do período com o detalhe das ações guardado / dias com entrega. Sem cobertura suficiente, `actions` vem null (Etapa 64, R8). */
+  actions_days?: number | null;
+  delivery_days?: number | null;
 }
 
 export type MainResultSource = "leads" | "messages" | "conversions" | "action";
@@ -391,5 +394,6 @@ export function toReportTotals(raw: Record<string, unknown> | null | undefined):
     leads: n("leads"), messages: n("messages"), conversions: n("conversions"), conversion_value_micros: n("conversion_value_micros"),
     video_views: n("video_views"), days: n("days"), reach: n("reach"), frequency: n("frequency"),
     actions: actions && Object.keys(actions).length ? actions : null,
+    actions_days: n("actions_days"), delivery_days: n("delivery_days"),
   };
 }

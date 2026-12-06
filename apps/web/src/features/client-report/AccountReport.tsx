@@ -164,6 +164,12 @@ export function AccountReport({ account, daily, campaigns, settings, days, break
             <BreakdownSection rows={breakdowns} coverage={coverage} range={{ from: days[0], to: days[days.length - 1] }} main={main} currency={currency} />
           )}
 
+          {on.actions && actions.length === 0 && account.platform_id === "meta" && (account.cur?.delivery_days ?? 0) > 0 && account.cur?.actions == null && (
+            <p className="text-xs text-slate-500" data-testid="report-actions-parcial">
+              Detalhe das ações por tipo indisponível neste período: guardado em {account.cur?.actions_days ?? 0} de {account.cur?.delivery_days} dias com entrega.
+            </p>
+          )}
+
           {on.actions && actions.length > 0 && (
             <div className="space-y-2">
               <SectionTitle>Ações por tipo</SectionTitle>
