@@ -78,6 +78,8 @@ function seed(db) {
     store_messages: true, store_ack_at: "2026-11-08T12:00:00Z", ai_suggest: true, gateway_state: "desconectado", excluded_at: null });
   await page.goto(page.url().replace(/\?.*$/, "") + `?aba=conversas&cliente=${CLI}`);
   await page.getByTestId("conversas-sugestoes-situacao").waitFor();
+  // A faixa aparece antes de a conexão do cliente chegar ("Nenhum WhatsApp ligado"): espera o texto completo.
+  await page.getByTestId("conversas-sugestoes-situacao").filter({ hasText: "WhatsApp desconectado" }).waitFor({ timeout: 10_000 }).catch(() => {});
   const situacao = await page.getByTestId("conversas-sugestoes-situacao").innerText();
   check(situacao.includes("IA ligada") && situacao.includes("WhatsApp desconectado (última mensagem recebida em 24/11)") && situacao.includes("1 para conferir"),
     `faixa mostra a situação: ${situacao}`);
@@ -140,6 +142,7 @@ function seed(db) {
   seed(db);
   await login(page, "/vendas-sugeridas");
   await page.getByTestId("wa-suggestions").waitFor();
+  await page.getByTestId("wa-suggestion").nth(1).waitFor({ timeout: 10_000 }).catch(() => {}); // espera a lista carregar antes de contar
   check(await page.getByTestId("wa-suggestion").count() === 2 && await page.getByTestId("wa-ai-card").count() === 0, "equipe (Account Manager) vê as sugestões, sem o cartão da IA");
   check(await page.getByRole("link", { name: "Vendas sugeridas" }).count() >= 1, "o menu mostra Vendas sugeridas para a equipe");
   await page.getByTestId("wa-suggestion").filter({ hasText: "João" }).getByRole("button", { name: "Descartar" }).click();

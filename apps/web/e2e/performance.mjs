@@ -26,6 +26,10 @@ async function step(fn) {
 
 await login(page, "/");
 await page.getByRole("heading", { name: /Olá/ }).waitFor();
+// Deixa a tela do login assentar ANTES de zerar a contagem e recarregar: numa máquina lenta, os pedidos da página antiga
+// saíam depois do zero e se somavam aos da página recarregada, parecendo "chamadas repetidas" (Etapa 64, R7).
+await page.waitForLoadState("networkidle");
+await page.waitForTimeout(800);
 
 // 1) Dashboard aberto do zero: cada informação é buscada uma única vez
 const first = await step(async () => { await page.reload(); await page.getByRole("heading", { name: /Olá/ }).waitFor(); });
