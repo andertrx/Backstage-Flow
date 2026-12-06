@@ -24,8 +24,8 @@ import { BASE, check, launch, login, mockSupabase, SHOTS } from "./support.mjs";
 
   // também em Minha conta
   await page.goto(`${BASE}/minha-conta`);
-  await page.getByTestId("google-agenda-card").waitFor();
-  check((await page.getByTestId("google-agenda-card").innerText()).includes("ander@empresa.com.br"), "Minha conta também mostra a conexão");
+  // Espera o cartão terminar de carregar a conexão (no GitHub o cartão aparece antes do e-mail).
+  check(await page.getByTestId("google-agenda-card").filter({ hasText: "ander@empresa.com.br" }).waitFor({ timeout: 10_000 }).then(() => true, () => false), "Minha conta também mostra a conexão");
 
   // desconectar
   await page.getByRole("button", { name: "Desconectar" }).click();

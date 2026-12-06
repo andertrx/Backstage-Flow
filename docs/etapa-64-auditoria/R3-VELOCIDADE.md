@@ -17,6 +17,8 @@
 | `monitor-email`, `client-report-email`, `envio-aviso`, `google-agenda` | Limite de 20 s; o erro cai no caminho que já existia ("falhou", "Não conseguimos falar com o Resend agora"). |
 | `_shared/platforms/meta/limite_test.ts` (novo) | 6 testes. |
 | `scripts/medir-abertura.mjs` (novo) | Mede o peso da abertura. |
+| `apps/web/vite.config.ts` | Servidor de teste local lê a regra de cabeçalhos das páginas (`/(.*)`), não a 1ª da lista. |
+| `apps/web/e2e/google-agenda.mjs` | Espera o e-mail aparecer no cartão. |
 
 **Não feito (avaliado):** tirar o "tempo real" do Supabase (153 KB). A biblioteca oficial não permite criar o cliente sem ele; exigiria trocar por pedaços internos da biblioteca — risco maior que o ganho. Fica de fora.
 
@@ -41,7 +43,8 @@ Observações honestas: a medição local tem variação natural (dezenas de ms)
 ## TESTES
 - Tipos, lint, unitários (377 + 223), segredos: OK.
 - Funções (Deno): 315 testes OK (6 novos); tipos das 26 funções OK.
-- Navegador: bateria completa no GitHub (resultado no relatório do chat).
+- Navegador (GitHub, rodada do commit `2457b17`): o teste `security` falhou porque o servidor de teste lia a **1ª** regra do `vercel.json` (agora é a do cache). Corrigido em `vite.config.ts` para ler a regra das páginas.
+- **Navegador (GitHub, rodada nova do commit `74598ce`): tudo verde** — 140 arquivos, 3.213 verificações ok, 0 falhas; 1 instável (`google-agenda`, passou na 2ª tentativa: conferia o cartão antes do e-mail carregar) — teste ajustado para esperar.
 
 ## COMPATIBILIDADE
 Nenhuma regra, tela ou mensagem mudou. Mensagens de erro iguais às de antes. Nada do banco foi alterado.
