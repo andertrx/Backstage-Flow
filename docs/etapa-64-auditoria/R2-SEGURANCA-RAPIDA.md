@@ -19,8 +19,8 @@
 Nos 20 casos, a 1ª rodada **já tinha morrido** (a função foi encerrada no meio, sem marcar o fim). Ela ficou "executando"; a trava de 15 min (`sync_claim_due`) venceu, a rodada seguinte começou corretamente (~15–20 min depois, e terminou em 1–2 min) e, aos 30 min, a limpeza automática marcou a morta como "interrompida" (por isso a duração dela aparece como ~34 min). Ou seja: **nunca houve duas rodadas trabalhando ao mesmo tempo**; a trava funciona. A causa real — rodadas que morrem — está ligada à falta de limite de tempo nas chamadas ao Meta e entra na **R3**. Criar outra trava seria mudança sem ganho.
 
 ## PROTEÇÃO DO LOGIN (depende do Ander)
-- **Senha vazada:** ligar no painel do Supabase (Authentication → Attack Protection / configurações de senha → "Prevent use of leaked passwords"). Não há como ligar daqui sem a chave de administração do Supabase.
-- **2 etapas para o administrador:** opcional; precisa de uma tela nova em "Minha conta". Só com o seu pedido.
+- **Senha vazada:** recurso só dos planos pagos do Supabase; o projeto está no **plano gratuito** (confirmado pelo Ander em 06/12). Fica indisponível. **Não ligar o Captcha** (o login do CRM não tem captcha: bloquearia todos).
+- **2 etapas para o administrador:** é gratuito no Supabase e vira a principal proteção extra possível; precisa de uma tela nova em "Minha conta". Só com o seu pedido.
 
 ## TESTES
 - Teste SQL no banco real: **5 de 5 OK** — 0 permissões de não logados, 0 permissões extras dos logados, 10 leituras mantidas, função de teste removida, resumo e notificações do Monitoramento respondendo para o administrador.
@@ -34,11 +34,11 @@ Site, funções e MCP usam o Monitoramento só por funções do banco — confer
 Não se aplica.
 
 ## RISCOS PENDENTES
-- Proteção contra senha vazada desligada até você ligar no painel.
+- Proteção contra senha vazada indisponível (plano gratuito); conta de administrador protegida só pela senha até decidir sobre as 2 etapas.
 - Rodadas de sincronização que morrem no meio (tratar na R3).
 
 ## ROLLBACK
 Rodar `supabase/rollback/voltar_r2_permissoes_monitoramento_2026_12_06.sql`.
 
 ## STATUS
-Concluído (banco). Pendente seu: ligar a proteção contra senha vazada.
+Concluído (banco). Senha vazada indisponível no plano gratuito; 2 etapas para o admin aguardam sua decisão.
