@@ -45,8 +45,8 @@ Premissa conferida antes: conjuntos e anúncios sempre têm campanha/conjunto pr
 Mesmo resultado, mesmas colunas, mesma permissão. As 4 funções que usam `ri_rows` encontram a nova pelo nome na hora (são plpgsql) — conferido. Site e funções do servidor sem mudança.
 
 ## RISCOS PENDENTES
-- As estatísticas acumuladas do banco (desde 25/08) misturam o passado ruim com o presente. Sugestão: zerar as estatísticas de consultas (não apaga dado nenhum) para medir daqui pra frente — só com a sua aprovação.
-- `private.ri_rows_antes_2026_12_06` fica guardada; pode ser removida depois de um tempo de uso sem problemas (com sua decisão).
+- Estatísticas de consultas do banco **zeradas em 06/12/2026 02:59 UTC** (aprovado pelo Ander; nenhum dado apagado): as próximas medições refletem só o presente.
+- `private.ri_rows_antes_2026_12_06` fica guardada; remoção aprovada para a partir de 20/12/2026 (ver pendências).
 
 ## ROLLBACK
 Rodar `supabase/rollback/voltar_r4_ri_rows_2026_12_06.sql`.
