@@ -1,4 +1,4 @@
-import { originLabel } from "./origin.ts";
+import { originLabel } from "../origin.ts";
 import {
   BR_STATES, formatCnpj, formatPhone, OPS_LEAD_CURRENCIES, OPS_LEAD_KIND_LABELS, OPS_LEAD_KINDS, OPS_LEAD_ORIGIN_SUGGESTIONS, OPS_PRIORITIES,
   OPS_PRIORITY_LABELS, normalizePhone, opsToday, type OpsLeadKind, type OpsPriority,
@@ -18,8 +18,8 @@ import {
   type OpsLeadDetail, type OpsLeadEvent, type OpsLeadInput, type OpsLeadStage, type OpsLossReason, parseMoneyInput, useAddLeadNote, useArchiveLead, useDeleteLead,
   useConvertLead, useLead, useLeadDuplicates, useLeadStages, useLossReasons, useMoveLead, useSaveLead,
 } from "./commercialApi.ts";
-import { DeleteCardButton } from "./DeleteCardButton.tsx";
-import type { TasksContext } from "./tasksContext.tsx";
+import { DeleteCardButton } from "../DeleteCardButton.tsx";
+import type { TasksContext } from "../tasksContext.tsx";
 
 const EMPTY: OpsLeadInput = {
   company_name: "", contact_name: "", phone: "", email: "", cnpj: "", segment: "", city: "", state: "", origin: "", service_interest: "",

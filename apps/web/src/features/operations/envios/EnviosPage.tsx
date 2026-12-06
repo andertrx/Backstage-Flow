@@ -19,16 +19,16 @@ import {
   type EnvioSituacaoHoje, type OpsEnvio, type OpsEnvioHistoricoFilters, type OpsEnvioPadrao, useArchiveEnvio, useEnvioAprovacoes, useEnvioHistorico, useEnvioPadroes, useEnvios,
   useSaveEnvio,
 } from "./enviosApi.ts";
-import { OpsModuleHeader } from "./OpsHeader.tsx";
-import { RequireOps } from "./OpsLayout.tsx";
+import { OpsModuleHeader } from "../OpsHeader.tsx";
+import { RequireOps } from "../OpsLayout.tsx";
 import { EnvioApprovalModal, ReenvioModal } from "./EnvioApproval.tsx";
-import { originLabel } from "./origin.ts";
-import { ClientesStatus, WaEnvioPanel } from "./WaDisparos.tsx";
-import { usePausarEnvio, useWaAutomaticos } from "./waDisparosApi.ts";
-import { GrupoDoClienteAcoes, LigarGrupoModal } from "./WaGrupoLigar.tsx";
-import { WaGruposCard } from "./WaGruposCard.tsx";
-import { WhatsAppPreview } from "./WhatsAppPreview.tsx";
-import { type TasksContext, useTasksContext } from "./tasksContext.tsx";
+import { originLabel } from "../origin.ts";
+import { ClientesStatus, WaEnvioPanel } from "../whatsapp/WaDisparos.tsx";
+import { usePausarEnvio, useWaAutomaticos } from "../whatsapp/waDisparosApi.ts";
+import { GrupoDoClienteAcoes, LigarGrupoModal } from "../whatsapp/WaGrupoLigar.tsx";
+import { WaGruposCard } from "../whatsapp/WaGruposCard.tsx";
+import { WhatsAppPreview } from "../whatsapp/WhatsAppPreview.tsx";
+import { type TasksContext, useTasksContext } from "../tasksContext.tsx";
 import { ListSkeleton } from "@/components/ui/skeleton.tsx";
 import { confirmar } from "@/lib/confirmStore.ts";
 import { toast } from "@/lib/toastStore.ts";

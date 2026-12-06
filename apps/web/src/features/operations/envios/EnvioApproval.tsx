@@ -5,7 +5,7 @@ import { Alert } from "@/components/ui/alert.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Modal } from "@/components/ui/modal.tsx";
 import { errorMessage } from "@/lib/errors.ts";
-import { WhatsAppPreview } from "./WhatsAppPreview.tsx";
+import { WhatsAppPreview } from "../whatsapp/WhatsAppPreview.tsx";
 import { type OpsEnvio, useDecidirEnvio, useEnviosPendentes, useQuemRecebe, useReenviarAgora } from "./enviosApi.ts";
 
 const DISMISS_KEY = "ops.envios.depois";

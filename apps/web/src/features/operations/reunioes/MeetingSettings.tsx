@@ -8,8 +8,8 @@ import { Field, Input } from "@/components/ui/field.tsx";
 import { SortableList } from "@/components/ui/sortable-list.tsx";
 import { Modal } from "@/components/ui/modal.tsx";
 import { cn } from "@/lib/cn.ts";
-import { ConfigExcluir } from "./ConfigExcluir.tsx";
-import { splitActive, useConfigReordenar } from "./configOptionsApi.ts";
+import { ConfigExcluir } from "../ConfigExcluir.tsx";
+import { splitActive, useConfigReordenar } from "../configOptionsApi.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { type OpsMeetingCategory, useMeetingCategories, useSaveMeetingCategory } from "./meetingsApi.ts";
 

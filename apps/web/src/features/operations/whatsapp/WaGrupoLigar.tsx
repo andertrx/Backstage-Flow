@@ -8,7 +8,7 @@ import { Modal } from "@/components/ui/modal.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import { errorMessage } from "@/lib/errors.ts";
 import { useAuth } from "@/features/auth/AuthProvider.tsx";
-import { useEnvioPadroes, useSaveEnvioPadrao } from "./enviosApi.ts";
+import { useEnvioPadroes, useSaveEnvioPadrao } from "../envios/enviosApi.ts";
 import {
   formatarNumero, useAtivarMarcacao, useBuscarGruposWa, useParticipantesGrupo, useSalvarGrupos, useSalvarMarcacoes, useWaGruposLigados, useWaMarcacoes,
 } from "./waGruposApi.ts";

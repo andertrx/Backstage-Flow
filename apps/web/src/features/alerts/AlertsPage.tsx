@@ -31,7 +31,7 @@ import { formatDateTime, formatRelative } from "@/lib/format.ts";
 import { useSearchParamsUpdater } from "@/lib/useSearchParamsUpdater.ts";
 import { useMonitorNotifications } from "@/features/monitoring/notifyApi.ts";
 import { useMyOpsPermissions } from "@/features/operations/api.ts";
-import { useUnreadNotifications } from "@/features/operations/notificationsApi.ts";
+import { useUnreadNotifications } from "@/features/operations/notificacoes/notificationsApi.ts";
 import { AvisosCampanhas, AvisosTarefas } from "./AvisosAbas.tsx";
 import { type AlertRow, type AlertSituation, type RefreshAlertsResult, useAlerts, useMarkAllAlertsSeen, useRefreshAlerts, useSetAlertStatus, useUnseenAlertsCount } from "./api.ts";
 import { ListSkeleton } from "@/components/ui/skeleton.tsx";

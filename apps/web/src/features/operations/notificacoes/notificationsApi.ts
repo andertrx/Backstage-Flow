@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/AuthProvider.tsx";
 import { FriendlyError, friendlyDbError } from "@/lib/errors.ts";
 import { supabase } from "@/lib/supabase.ts";
-import { ownDbError } from "./api.ts";
+import { ownDbError } from "../api.ts";
 
 // ---------------------------------------------------------------------------
 // Etapa 36.6 — sino da Central e repetição de tarefas/reuniões. Cada pessoa só

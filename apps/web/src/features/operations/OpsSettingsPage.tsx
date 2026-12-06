@@ -8,7 +8,7 @@ import { SectorsSettingsPage } from "./SectorsSettingsPage.tsx";
 import { StatusSettings } from "./StatusSettings.tsx";
 import { Link } from "react-router";
 import { Alert } from "@/components/ui/alert.tsx";
-import { MeetingCategoriesSettings } from "./MeetingSettings.tsx";
+import { MeetingCategoriesSettings } from "./reunioes/MeetingSettings.tsx";
 import { OnboardingTemplatesSettings } from "./OnboardingTemplatesSettings.tsx";
 import { SectionIndex } from "@/components/ui/section.tsx";
 import { ActivityTypesSettings, ClientStagesSettings, QueueSettings } from "./FlowSettings.tsx";

@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card.tsx";
 import { Field, Select } from "@/components/ui/field.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import { useOpsSectors } from "@/features/operations/api.ts";
-import { useBuscarGruposWa } from "@/features/operations/waGruposApi.ts";
+import { useBuscarGruposWa } from "@/features/operations/whatsapp/waGruposApi.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { useWaGateway } from "./waGatewayApi.ts";
 import { useSalvarWaAvisoSetor, useWaAvisosSetores, type WaAvisoSetor, waAvisosDoSetor } from "./waAvisosApi.ts";

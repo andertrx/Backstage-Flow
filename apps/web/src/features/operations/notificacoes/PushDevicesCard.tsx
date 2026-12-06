@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card.tsx";
 import { errorMessage } from "@/lib/errors.ts";
 import { formatDateTime } from "@/lib/format.ts";
-import { useDisablePush, useEnablePush, usePushDevices, usePushState, useTestPush } from "./dueReminderApi.ts";
+import { useDisablePush, useEnablePush, usePushDevices, usePushState, useTestPush } from "../dueReminderApi.ts";
 
 /** Central 36.17: notificação de tarefa vencida no computador e no celular (8h, 12h e 17h). */
 export function PushDevicesCard() {

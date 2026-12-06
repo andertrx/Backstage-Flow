@@ -11,9 +11,9 @@ import { NotificationItem } from "./NotificationBell.tsx";
 import {
   type OpsNotification, useMarkNotificationsRead, useNotificationPrefs, useNotifications, useSaveNotificationPrefs,
 } from "./notificationsApi.ts";
-import { OpsModuleHeader } from "./OpsHeader.tsx";
+import { OpsModuleHeader } from "../OpsHeader.tsx";
 import { PushDevicesCard } from "./PushDevicesCard.tsx";
-import { RequireOps } from "./OpsLayout.tsx";
+import { RequireOps } from "../OpsLayout.tsx";
 
 function Preferences() {
   const prefs = useNotificationPrefs();

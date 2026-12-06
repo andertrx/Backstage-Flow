@@ -9,7 +9,7 @@ import { useAuth } from "@/features/auth/AuthProvider.tsx";
 import { useWaGateway } from "@/features/integrations/waGatewayApi.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { formatDateTime } from "@/lib/format.ts";
-import type { OpsEnvio } from "./enviosApi.ts";
+import type { OpsEnvio } from "../envios/enviosApi.ts";
 import { DISPARO_LABEL, type DisparoStatus, useReenviar, useSetAutomatico, useWaAutomaticos, useWaDisparos } from "./waDisparosApi.ts";
 import { useWaGruposLigados } from "./waGruposApi.ts";
 import { LigarGrupoModal, type ClienteGrupo } from "./WaGrupoLigar.tsx";

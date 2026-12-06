@@ -3,7 +3,7 @@ import { ArrowRight, Briefcase } from "lucide-react";
 import { Link } from "react-router";
 import { cn } from "@/lib/cn.ts";
 import { useMyOpsPermissions } from "./api.ts";
-import { useMySummary } from "./notificationsApi.ts";
+import { useMySummary } from "./notificacoes/notificationsApi.ts";
 
 /**
  * Atalho da Central no dashboard geral (36.7). Só aparece para quem está na

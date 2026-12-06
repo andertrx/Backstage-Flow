@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card.tsx";
 import { Field, Input, Select } from "@/components/ui/field.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import { useActiveClients } from "@/features/clients/api.ts";
-import { useBuscarGruposWa } from "@/features/operations/waGruposApi.ts";
+import { useBuscarGruposWa } from "@/features/operations/whatsapp/waGruposApi.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { formatDateTime } from "@/lib/format.ts";
 import { useWaGateway } from "./waGatewayApi.ts";

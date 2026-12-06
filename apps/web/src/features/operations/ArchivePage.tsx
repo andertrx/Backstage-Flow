@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn.ts";
 import { errorMessage } from "@/lib/errors.ts";
 import { formatDateTime } from "@/lib/format.ts";
 import { useSearchParamsUpdater } from "@/lib/useSearchParamsUpdater.ts";
-import { useArchiveLead, useDeleteLead, useRestoreLead } from "./commercialApi.ts";
+import { useArchiveLead, useDeleteLead, useRestoreLead } from "./comercial/commercialApi.ts";
 import { DeleteCardButton } from "./DeleteCardButton.tsx";
 import { type OpsArchiveRow, useArchiveTask, useDeleteTask, useOpsArchiveList, useRestoreTask } from "./tasksApi.ts";
 import { TaskDetailHost, useOpenTask, useTasksContext } from "./tasksContext.tsx";

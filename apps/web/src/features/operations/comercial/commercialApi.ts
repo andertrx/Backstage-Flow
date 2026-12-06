@@ -2,7 +2,7 @@ import type { OpsLeadCategory, OpsLeadKind, OpsPriority } from "@backstage/share
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FriendlyError, friendlyDbError } from "@/lib/errors.ts";
 import { supabase } from "@/lib/supabase.ts";
-import { ownDbError } from "./api.ts";
+import { ownDbError } from "../api.ts";
 import { toast } from "@/lib/toastStore.ts";
 
 // ---------------------------------------------------------------------------

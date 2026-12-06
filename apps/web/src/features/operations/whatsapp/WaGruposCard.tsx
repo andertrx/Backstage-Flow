@@ -9,7 +9,7 @@ import { Modal } from "@/components/ui/modal.tsx";
 import { useAuth } from "@/features/auth/AuthProvider.tsx";
 import { useWaGateway } from "@/features/integrations/waGatewayApi.ts";
 import { errorMessage } from "@/lib/errors.ts";
-import type { OpsEnvioPadrao } from "./enviosApi.ts";
+import type { OpsEnvioPadrao } from "../envios/enviosApi.ts";
 import { useBuscarGruposWa, useSalvarGrupos, useWaGruposLigados } from "./waGruposApi.ts";
 import { sugerirGrupos, type WaGrupoOpt } from "./waGruposLogic.ts";
 

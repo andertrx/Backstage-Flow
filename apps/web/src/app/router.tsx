@@ -56,10 +56,10 @@ const OpsTasksPage = lazy(() => import("@/features/operations/TasksPage.tsx").th
 const OpsArchivePage = lazy(() => import("@/features/operations/ArchivePage.tsx").then((m) => ({ default: m.ArchivePage })));
 const OpsMyTasksPage = lazy(() => import("@/features/operations/MyTasksPage.tsx").then((m) => ({ default: m.MyTasksPage })));
 const OpsClientsRoute = lazy(() => import("@/features/operations/ClientsPage.tsx").then((m) => ({ default: m.ClientsRoute })));
-const OpsCommercialRoute = lazy(() => import("@/features/operations/CommercialPage.tsx").then((m) => ({ default: m.CommercialRoute })));
-const OpsMeetingsRoute = lazy(() => import("@/features/operations/MeetingsPage.tsx").then((m) => ({ default: m.MeetingsRoute })));
-const OpsEnviosRoute = lazy(() => import("@/features/operations/EnviosPage.tsx").then((m) => ({ default: m.EnviosRoute })));
-const OpsNotificationsRoute = lazy(() => import("@/features/operations/NotificationsPage.tsx").then((m) => ({ default: m.NotificationsRoute })));
+const OpsCommercialRoute = lazy(() => import("@/features/operations/comercial/CommercialPage.tsx").then((m) => ({ default: m.CommercialRoute })));
+const OpsMeetingsRoute = lazy(() => import("@/features/operations/reunioes/MeetingsPage.tsx").then((m) => ({ default: m.MeetingsRoute })));
+const OpsEnviosRoute = lazy(() => import("@/features/operations/envios/EnviosPage.tsx").then((m) => ({ default: m.EnviosRoute })));
+const OpsNotificationsRoute = lazy(() => import("@/features/operations/notificacoes/NotificationsPage.tsx").then((m) => ({ default: m.NotificationsRoute })));
 const OpsDashboardRoute = lazy(() => import("@/features/operations/DashboardPage.tsx").then((m) => ({ default: m.DashboardRoute })));
 const OpsSettingsPage = lazy(() => import("@/features/operations/OpsSettingsPage.tsx").then((m) => ({ default: m.OpsSettingsPage })));
 const SuggestionsPage = lazy(() => import("@/features/tracking/SuggestionsPage.tsx").then((m) => ({ default: m.SuggestionsPage })));

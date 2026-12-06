@@ -18,7 +18,7 @@ import { useAccountHealth } from "@/features/health/api.ts";
 import { useMonitorSummary } from "@/features/monitoring/overviewApi.ts";
 import { useOpsDashboard } from "@/features/operations/dashboardApi.ts";
 import { useDueReminder } from "@/features/operations/dueReminderApi.ts";
-import { useEnviosPendentes } from "@/features/operations/enviosApi.ts";
+import { useEnviosPendentes } from "@/features/operations/envios/enviosApi.ts";
 import { useMyOpsPermissions } from "@/features/operations/api.ts";
 import { cn } from "@/lib/cn.ts";
 import { buildHojeItems, type HojeInputs, type HojeTone, hojeWatching, saudacao } from "./hojeLogic.ts";
