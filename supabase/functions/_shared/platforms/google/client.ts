@@ -2,7 +2,7 @@
  * Cliente mínimo da interface REST oficial da Google Ads API.
  * (O Google não tem biblioteca oficial para Node/Deno; a REST é oficial.)
  */
-import { AppError } from "../../http.ts";
+import { AppError, LIMITE_PLATAFORMA_MS, tempoEsgotado } from "../../http.ts";
 import { ADS_HOST, apiVersion, env } from "./config.ts";
 import { classifyGoogleError } from "./errors.ts";
 
@@ -23,11 +23,14 @@ async function call(path: string, init: RequestInit, options: AdsCallOptions): P
 
   let response: Response;
   try {
-    response = await (options.fetchImpl ?? fetch)(`${ADS_HOST}/${apiVersion()}/${path}`, { ...init, headers });
+    response = await (options.fetchImpl ?? fetch)(`${ADS_HOST}/${apiVersion()}/${path}`, { ...init, headers, signal: AbortSignal.timeout(LIMITE_PLATAFORMA_MS) });
   } catch (err) {
     throw new AppError(502, "PLATFORM_UNAVAILABLE", "Não conseguimos falar com o Google Ads agora. Tente novamente em instantes.", err);
   }
-  const body = await response.json().catch(() => ({}));
+  const body = await response.json().catch((err) => {
+    if (tempoEsgotado(err)) throw new AppError(502, "PLATFORM_UNAVAILABLE", "Não conseguimos falar com o Google Ads agora. Tente novamente em instantes.", err);
+    return {};
+  });
   if (!response.ok) throw classifyGoogleError(response.status, body);
   return body;
 }

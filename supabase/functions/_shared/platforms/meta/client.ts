@@ -5,7 +5,13 @@
  * - Traduz os erros do Meta em AppError com mensagem amigável.
  * - Nunca registra o token em logs.
  */
-import { AppError } from "../../http.ts";
+import { AppError, LIMITE_ARQUIVO_MS, LIMITE_PLATAFORMA_MS, tempoEsgotado } from "../../http.ts";
+
+/** Resposta que não dá para ler: se foi o limite de tempo no meio da resposta, é erro (nunca tratar como resposta vazia). */
+function semRespostaMeta(err: unknown): Record<string, never> {
+  if (tempoEsgotado(err)) throw new AppError(502, "PLATFORM_UNAVAILABLE", "Não conseguimos falar com o Meta agora. Tente novamente em instantes.", err);
+  return {};
+}
 import { appSecret, GRAPH_HOST, graphVersion, MAX_PAGES } from "./config.ts";
 
 export interface MetaErrorBody {
@@ -60,11 +66,11 @@ async function request(url: URL, token: string, fetchImpl: typeof fetch): Promis
 
   let response: Response;
   try {
-    response = await fetchImpl(url, { headers: { Accept: "application/json" } });
+    response = await fetchImpl(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(LIMITE_PLATAFORMA_MS) });
   } catch (err) {
     throw new AppError(502, "PLATFORM_UNAVAILABLE", "Não conseguimos falar com o Meta agora. Tente novamente em instantes.", err);
   }
-  const body = await response.json().catch(() => ({}));
+  const body = await response.json().catch(semRespostaMeta);
   if (!response.ok || (body as MetaErrorBody).error) throw classifyMetaError(response.status, body as MetaErrorBody);
   return body;
 }
@@ -141,11 +147,11 @@ export async function graphPostRaw(
   if (secret) form.set("appsecret_proof", await appSecretProof(token, secret));
   let response: Response;
   try {
-    response = await fetchImpl(url, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" }, body: form });
+    response = await fetchImpl(url, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" }, body: form, signal: AbortSignal.timeout(LIMITE_PLATAFORMA_MS) });
   } catch (err) {
     throw new AppError(502, "PLATFORM_UNAVAILABLE", "Não conseguimos falar com o Meta agora. Tente novamente em instantes.", err);
   }
-  const body = (await response.json().catch(() => ({}))) as Record<string, unknown> & MetaErrorBody;
+  const body = (await response.json().catch(semRespostaMeta)) as Record<string, unknown> & MetaErrorBody;
   return { status: response.status, body };
 }
 
@@ -165,10 +171,10 @@ export async function graphPostFile(
   form.set(file.field, new Blob([file.bytes as BlobPart], { type: file.mimeType }), file.name);
   let response: Response;
   try {
-    response = await fetchImpl(graphUrl(path), { method: "POST", headers: { Accept: "application/json" }, body: form });
+    response = await fetchImpl(graphUrl(path), { method: "POST", headers: { Accept: "application/json" }, body: form, signal: AbortSignal.timeout(LIMITE_ARQUIVO_MS) });
   } catch (err) {
     throw new AppError(502, "PLATFORM_UNAVAILABLE", "Não conseguimos falar com o Meta agora. Tente novamente em instantes.", err);
   }
-  const body = (await response.json().catch(() => ({}))) as Record<string, unknown> & MetaErrorBody;
+  const body = (await response.json().catch(semRespostaMeta)) as Record<string, unknown> & MetaErrorBody;
   return { status: response.status, body };
 }

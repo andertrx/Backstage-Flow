@@ -84,3 +84,17 @@ export function handle(fn: (req: Request) => Promise<Response>, name = "funcao")
     }
   };
 }
+
+/**
+ * Etapa 64 (R3) — limites de tempo das chamadas a serviços externos. Sem limite, uma chamada travada segurava a função
+ * até o Supabase encerrá-la (a sincronização ficava "executando" e só era marcada como interrompida 30 min depois).
+ */
+export const LIMITE_PLATAFORMA_MS = 45_000; // Meta e Google (leitura e gravação)
+export const LIMITE_ARQUIVO_MS = 110_000; // envio de arquivo ao Meta (vídeo/imagem)
+export const LIMITE_EMAIL_MS = 20_000; // Resend e Google Agenda
+
+/** O erro veio do limite de tempo (ou de um cancelamento)? */
+export function tempoEsgotado(err: unknown): boolean {
+  const name = (err as { name?: string } | null)?.name;
+  return name === "TimeoutError" || name === "AbortError";
+}

@@ -3,7 +3,7 @@
  * token de acesso. O refresh token fica no cofre (Vault); o token de acesso
  * dura cerca de 1 hora e é renovado aqui, sem nunca ir para o navegador.
  */
-import { AppError } from "../../http.ts";
+import { AppError, LIMITE_PLATAFORMA_MS } from "../../http.ts";
 import { env, OAUTH_AUTHORIZE_URL, OAUTH_SCOPES, OAUTH_TOKEN_URL, USERINFO_URL } from "./config.ts";
 import { classifyGoogleError } from "./errors.ts";
 
@@ -39,6 +39,7 @@ async function tokenRequest(params: Record<string, string>, fetchImpl: typeof fe
         client_secret: env("GOOGLE_OAUTH_CLIENT_SECRET"),
         ...params,
       }),
+      signal: AbortSignal.timeout(LIMITE_PLATAFORMA_MS),
     });
   } catch (err) {
     throw new AppError(502, "PLATFORM_UNAVAILABLE", "Não conseguimos falar com o Google agora. Tente novamente em instantes.", err);
@@ -57,7 +58,7 @@ export function refreshAccessToken(refreshToken: string, fetchImpl: typeof fetch
 }
 
 export async function fetchUserInfo(accessToken: string, fetchImpl: typeof fetch = fetch): Promise<{ sub: string; email?: string }> {
-  const response = await fetchImpl(USERINFO_URL, { headers: { Authorization: `Bearer ${accessToken}` } });
+  const response = await fetchImpl(USERINFO_URL, { headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(LIMITE_PLATAFORMA_MS) });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw classifyGoogleError(response.status, body);
   return body as { sub: string; email?: string };

@@ -12,7 +12,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@4";
 import { adminClient, requireRole } from "../_shared/auth.ts";
-import { AppError, handle, json } from "../_shared/http.ts";
+import { AppError, handle, json, LIMITE_EMAIL_MS } from "../_shared/http.ts";
 import { enforceRateLimit } from "../_shared/ratelimit.ts";
 import { exchangeCode, fetchUserInfo } from "../_shared/platforms/google/oauth.ts";
 import { buildAuthorizeUrl, hasCalendarScope, newState, REVOKE_URL, validRedirectUri } from "./logic.ts";
@@ -88,7 +88,7 @@ Deno.serve(handle(async (req) => {
   // disconnect
   const { data: token } = await db.rpc("gcal_secret_get", { p_user: caller.id });
   if (token) { // desfaz no Google também (se falhar, a chave é apagada do mesmo jeito)
-    try { await fetch(REVOKE_URL, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: String(token) }) }); } catch { /* segue */ }
+    try { await fetch(REVOKE_URL, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: String(token) }), signal: AbortSignal.timeout(LIMITE_EMAIL_MS) }); } catch { /* segue */ }
   }
   const { error: delError } = await db.rpc("gcal_secret_delete", { p_user: caller.id });
   if (delError) throw dbError(delError, "A conexão foi desativada, mas a chave não foi apagada do cofre.");

@@ -21,7 +21,7 @@ import { normalizeReportSettings, toReportTotals } from "../../../packages/share
 import { buildWeeklyEmail } from "../../../packages/shared/src/reports/email.ts";
 import { adminClient, type Caller, requireRole, userClient } from "../_shared/auth.ts";
 import { recordError } from "../_shared/errorlog.ts";
-import { AppError, handle, json } from "../_shared/http.ts";
+import { AppError, handle, json, LIMITE_EMAIL_MS } from "../_shared/http.ts";
 import { enforceRateLimit } from "../_shared/ratelimit.ts";
 import { emailButton, emailWeek, periodText, resendResult } from "./logic.ts";
 
@@ -53,6 +53,7 @@ async function sendOne(sender: Sender, to: string, subject: string, html: string
       method: "POST",
       headers: { Authorization: `Bearer ${sender.key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: sender.from, to: [to], subject, html, text, ...(sender.replyTo ? { reply_to: sender.replyTo } : {}) }),
+      signal: AbortSignal.timeout(LIMITE_EMAIL_MS),
     });
   } catch (err) {
     return { ok: false as const, message: "Não conseguimos falar com o Resend agora.", technical: err };

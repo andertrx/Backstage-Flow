@@ -11,7 +11,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@4";
 import { adminClient } from "../_shared/auth.ts";
 import { recordError } from "../_shared/errorlog.ts";
-import { AppError, handle, json } from "../_shared/http.ts";
+import { AppError, handle, json, LIMITE_EMAIL_MS } from "../_shared/http.ts";
 import { resendResult, SITE_URL } from "../client-report-email/logic.ts";
 import { sendPush, type Subscription } from "../ops-push/webpush.ts";
 import { type AvisoEnvio, type AvisoWa, avisoEmail, avisoPush, waAvisoEmail, waAvisoPush } from "./logic.ts";
@@ -77,6 +77,7 @@ async function emailRow(db: SupabaseClient, sender: Sender | string, row: QueueR
       method: "POST",
       headers: { Authorization: `Bearer ${sender.key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: sender.from, to: [row.email], subject: email.subject, html: email.html, text: email.text, ...(sender.replyTo ? { reply_to: sender.replyTo } : {}) }),
+      signal: AbortSignal.timeout(LIMITE_EMAIL_MS),
     });
     const r = resendResult(res.status, await res.json().catch(() => ({})));
     if (!r.ok) reason = r.message;
