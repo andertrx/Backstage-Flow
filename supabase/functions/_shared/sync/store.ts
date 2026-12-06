@@ -191,7 +191,8 @@ export function supabaseSyncStore(db: SupabaseClient): SyncStore {
         messages: m.messages,
         conversions: m.conversions,
         conversion_value_micros: m.conversionValueMicros,
-        // Auditoria de desempenho (B): o JSON bruto das ações não é lido por nenhuma tela e ocupava ~60% do histórico; não é mais gravado.
+        // Auditoria de desempenho (B): o JSON bruto das ações ocupava ~60% do histórico e deixou de ser gravado. Atenção: o Relatório do cliente e o portal
+        // leem esse campo (client_report_*, soma por tipo de ação); nos meses sem ele a tabela "Ações" some, sem inventar número. Não apagar os meses antigos.
         raw_actions: null,
       }));
       let total = 0;
