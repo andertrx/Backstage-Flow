@@ -1,6 +1,6 @@
 # Como a refatoração (R1 a R7) vai para o site no ar — preparado em 06/12/2026
 
-**Estado:** pronto, **aguardando a confirmação do Ander**. Nada foi publicado.
+**Estado:** ✅ **publicado em 06/12/2026** (a pedido do Ander). Deploy `dpl_CR3UTwCk4dd9TdCRQm4rDtjrBZ4F` (commit 2c05861) no ar em www.backstageflow.com.br; cabeçalho de cache dos arquivos conferido no site real. Para voltar: Vercel → Deployments → deploy do commit 8af82c6 (`dpl_ByKJDMuop358XkbHXzs3Tht1siDL`) → Promote to Production. As funções do servidor (tempos-limite do R3 e meta-builder v16) **não** foram publicadas: dependem do segredo SUPABASE_ACCESS_TOKEN no GitHub.
 
 ## O que existe hoje
 - O site público é publicado pela Vercel a partir da branch **`claude/meta-google-ads-dashboard-8g4wfg`** (último deploy de produção: commit `8af82c6`, de 05/12).
