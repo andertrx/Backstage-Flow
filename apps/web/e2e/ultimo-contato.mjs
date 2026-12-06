@@ -19,7 +19,7 @@ function seed(db) {
     linha(2, "Amarelo SA", { c: ago(3), v: ago(6) }),
     linha(3, "Vermelho ME", { c: ago(7) }),
     linha(4, "Sem Mensagem", { m: ago(4) }),
-    linha(5, "Time Fala", { t: ago(0.1), c: ago(8), tn: "Ana" }),
+    linha(5, "Time Fala", { t: new Date(Date.now() - 60_000).toISOString(), c: ago(8), tn: "Ana" }),
   ];
 }
 
