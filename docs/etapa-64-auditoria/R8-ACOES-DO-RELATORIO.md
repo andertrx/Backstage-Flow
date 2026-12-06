@@ -1,6 +1,6 @@
 # R8 — "Ações por tipo" do Relatório do cliente (Etapa 64)
 
-**Estado:** pronto na branch `claude/r8-acoes-parciais`, **ainda não publicado** (aguarda o "pode publicar" do Ander).
+**Estado (06/12/2026):** migration **aplicada no banco** e tela **publicada**. A **função de sincronização (`sync`) ainda NÃO foi publicada**: o código no ar é um arquivo único minificado de 65 KB, e copiá-lo à mão para o Supabase arrisca um erro que derrubaria a sincronização de todas as contas. Falta o segredo `SUPABASE_ACCESS_TOKEN` no GitHub para o botão "Publicar função do Supabase". Enquanto isso, o `raw_actions` continua sem ser gravado e os relatórios mostram o aviso de detalhe indisponível.
 
 ## O problema encontrado (06/12/2026)
 - Na otimização de espaço da auditoria (item B) a sincronização parou de gravar o `raw_actions` (detalhe das ações por tipo). O último dia com o campo é **01/11/2026**.
